@@ -29,7 +29,22 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 <style>
 #stage{position:fixed;inset:0;background:#000;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;touch-action:none}
+#af{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;pointer-events:none;opacity:0;transition:opacity .25s ease-out;color:#ffd166}
+#af.on{opacity:1}#af.dim{opacity:.45}
+#af .sq{position:absolute;inset:0;border:1.5px solid currentColor;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#af.pop .sq{animation:afIn .35s ease-out}
+@keyframes afIn{from{transform:scale(1.4);opacity:.3}to{transform:scale(1);opacity:1}}
+#af .ev{position:absolute;left:100px;top:0;bottom:0;width:26px;display:grid;justify-items:center}
+#af.left .ev{left:auto;right:100px}
+#af .ev i{position:absolute;top:0;bottom:0;width:1.5px;background:currentColor;opacity:.55}
+#af .ev span{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;display:grid;place-items:center;background:rgba(0,0,0,.35);border-radius:50%}
+#af .ev svg{width:18px;height:18px}
+#af .ev b{position:absolute;top:-22px;font-size:12px;font-weight:750;white-space:nowrap;text-shadow:0 1px 3px #000}
+#af em{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;background:#ffd166;color:#141118;font-style:normal;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;display:none}
+#af.lock em{display:block}#af.lock{color:#ff9b57}
+#zp{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:8px 16px;border-radius:999px;font-size:18px;font-weight:750;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .2s;pointer-events:none}
+#zp.on{opacity:1}
 #frame{position:absolute;pointer-events:none;outline:1px solid rgba(255,255,255,.1)}
 #frame i{position:absolute;background:rgba(255,255,255,.2)}
 #frame .v{top:0;bottom:0;width:1px}#frame .h{left:0;right:0;height:1px}
@@ -42,6 +57,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <main id="stage">
   <canvas id="view" width="1920" height="804" aria-label="Visor de la cámara con el look aplicado"></canvas>
   <div id="frame"><i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i><i class="c1"></i><i class="c2"></i></div>
+  <div id="af" aria-hidden="true"><i class="sq"></i><span class="ev"><i></i><span id="afSun"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><b id="afEv"></b></span></span><em id="afLock">AE/AF bloqueado</em></div>
+  <div id="zp" class="pill" aria-live="polite"></div>
   <div id="hint" class="pill">Gira el teléfono a horizontal para grabar con todo el sensor</div>
 
 <style>
@@ -148,7 +165,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .lk b{display:block;font-size:15px;font-stretch:90%}
 .lk small{display:block;font-size:12.5px;color:var(--mute);line-height:1.35}
 .lk .use{color:var(--ink);opacity:.8}
-.sl{display:block;margin:12px 0}
+.sl{display:block;margin:12px 0}.sl[hidden]{display:none}
 .sl span{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:650;font-stretch:92%}
 .sl output{color:var(--mute);font-variant-numeric:tabular-nums;font-weight:500}
 input[type=range]{width:100%;height:30px;-webkit-appearance:none;appearance:none;background:none;margin:2px 0 0;--p:50%}
@@ -201,9 +218,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       </div>
     </div>
     <div class="pane" data-pane="img">
+      <div id="camCtl"></div>
+      <div class="lab">Imagen</div>
       <div id="slImg"></div>
       <div class="chips"><button class="chip" id="guides" aria-pressed="true">Guías de tercios</button></div>
-      <p class="fine" id="zoomInfo">El zoom usa el lente del teléfono cuando está disponible.</p>
+      <p class="fine" id="zoomInfo">Toca la imagen para enfocar y medir la luz. Desliza hacia arriba o abajo para la exposición, mantén presionado para bloquear, doble toque para volver a automático y pellizca para el zoom.</p>
     </div>
     <div class="pane" data-pane="fmt">
       <div class="lab">Aspecto</div><div class="chips" data-k="aspect"></div>
@@ -211,7 +230,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <div class="lab">Resolución</div><div class="chips" data-k="res"></div>
       <div class="lab">Calidad</div><div class="chips" data-k="q"></div>
       <p class="fine" id="codec">Graba en MP4.</p>
-      <p class="fine">Rodaje versión 5 · looks de películas y movimiento más fluido</p>
+      <p class="fine">Rodaje versión 6 · toque para enfocar, exposición y zoom</p>
     </div>
     <div class="pane" data-pane="snd">
       <div class="lab">Modo de sonido</div><div class="chips" data-k="audio"></div>
@@ -396,7 +415,7 @@ async function startCamera(){
   if(!micStream){try{st=await gum({video:v,audio:micC()})}catch(e){st=await gum({video:v})}}else st=await gum({video:v});
   const at=st.getAudioTracks();if(at.length){micStream=new MediaStream(at);connectAudio()}
   camTrack=st.getVideoTracks()[0];camV.srcObject=new MediaStream([camTrack]);camV.play().catch(()=>{});setTimeout(syncUI,800);
-  caps=camTrack.getCapabilities?.()||{};applyZoom();$('#note').classList.remove('on');
+  caps=camTrack.getCapabilities?.()||{};hwEv=0;camMan={focus:false,shutter:false,torch:false};applyZoom();renderCamCtl();$('#note').classList.remove('on');
  }catch(e){camFail(e)}
 }
 function camFail(e){
@@ -408,10 +427,15 @@ async function getMic(){
  if(!navigator.mediaDevices?.getUserMedia)return;
  try{const s=await gum({audio:micC()});micStream?.getTracks().forEach(t=>t.stop());micStream=s;connectAudio()}catch(e){$('#micInfo').textContent='No hay acceso al micrófono en esta vista.'}
 }
+let zT=0,zPend=false,hwEv=0,evT=0,evPend=false,camMan={focus:false,shutter:false,torch:false};
 function applyZoom(){
- hwZoom=1;
- if(camTrack&&caps.zoom&&S.src==='camera'){const z=Math.min(caps.zoom.max,Math.max(caps.zoom.min,S.zoom));camTrack.applyConstraints({advanced:[{zoom:z}]}).then(()=>{hwZoom=z/(caps.zoom.min||1)}).catch(()=>{})}
+ if(!(camTrack&&caps.zoom&&S.src==='camera')){hwZoom=1;dirty=true;return}
+ const now=performance.now();if(now-zT<90){if(!zPend){zPend=true;setTimeout(()=>{zPend=false;applyZoom()},100)}return}zT=now;
+ const z=Math.min(caps.zoom.max,Math.max(caps.zoom.min,S.zoom));
+ camTrack.applyConstraints({advanced:[{zoom:z}]}).then(()=>{hwZoom=z/(caps.zoom.min||1);dirty=true}).catch(()=>{hwZoom=1});
 }
+const camSet=o=>camTrack?camTrack.applyConstraints({advanced:[o]}).then(()=>true).catch(()=>false):Promise.resolve(false);
+const has=(k,v)=>Array.isArray(caps[k])?caps[k].includes(v):!!caps[k];
 function setSource(src){
  if(recording)return;
  if(src==='file'){$('#pick').click();return}
@@ -618,6 +642,23 @@ function syncUI(){
  resizeOut();hint();
 }
 function codecTxt(){const m=pickMime();$('#codec').textContent=m?`Graba en ${m.includes('mp4')?'MP4 (H.264 + AAC)':'WebM (VP9/VP8 + Opus)'} a ${view.width}×${view.height} y ${Math.round(bitrate()/1e6)} Mbps, con obturación sugerida de 1/${fpsNow()*2} s (regla de 180°).${fpsNow()!==S.fps&&S.src==='camera'?` Tu cámara entrega ${fpsNow()} cuadros por segundo en este modo.`:''}`:'Este navegador no puede grabar video.'}
+function renderCamCtl(){
+ const el=$('#camCtl');if(S.src!=='camera'||!camTrack){el.innerHTML='<div class="lab">Cámara</div><p class="fine" style="margin-top:0">Los controles de cámara funcionan con la cámara en vivo.</p>';return}
+ const f=caps.focusDistance&&has('focusMode','manual'),sh=caps.exposureTime&&has('exposureMode','manual'),iso=sh&&caps.iso,t=has('torch',true)||caps.torch===true||(Array.isArray(caps.torch)&&caps.torch.includes(true));
+ const ok=[navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest&&(caps.focusMode||caps.exposureMode)?'enfoque por toque':'',caps.exposureCompensation?'exposición de la cámara':'',f?'enfoque manual':'',sh?'obturación e ISO':'',t?'linterna':''].filter(Boolean);
+ const F=fpsNow(),et=10000/(2*F);
+ el.innerHTML=`<div class="lab">Cámara</div><p class="fine" style="margin-top:0">${ok.length?'Tu teléfono permite en Chrome: '+ok.join(', ')+'.':'Chrome no da controles manuales de esta cámara; el toque ajusta la exposición en la imagen.'} El lente del teléfono tiene apertura fija, así que la luz se controla con exposición, ISO y obturación.</p>
+ <div class="chips">${f?`<button class="chip" id="cFoc" aria-pressed="${camMan.focus}">Enfoque manual<small>Para hacer foco a mano</small></button>`:''}${sh?`<button class="chip" id="cSh" aria-pressed="${camMan.shutter}">Obturación 180°<small>1/${F*2} s, movimiento de cine</small></button>`:''}${t?`<button class="chip" id="cTorch" aria-pressed="${camMan.torch}">Linterna</button>`:''}</div>
+ ${f?`<label class="sl" ${camMan.focus?'':'hidden'} id="lFoc"><span>Distancia de foco<output id="oFoc"></output></span><input type="range" id="rFoc" min="${caps.focusDistance.min}" max="${caps.focusDistance.max}" step="${caps.focusDistance.step||.01}"></label>`:''}
+ ${iso?`<label class="sl" ${camMan.shutter?'':'hidden'} id="lIso"><span>ISO<output id="oIso"></output></span><input type="range" id="rIso" min="${caps.iso.min}" max="${caps.iso.max}" step="${caps.iso.step||1}"></label>`:''}`;
+ const st=camTrack.getSettings?.()||{};
+ const rf=$('#rFoc');if(rf){rf.value=st.focusDistance??caps.focusDistance.min;$('#oFoc').textContent=(+rf.value).toFixed(2);rf.oninput=()=>{$('#oFoc').textContent=(+rf.value).toFixed(2);camSet({focusMode:'manual',focusDistance:+rf.value})}}
+ const ri=$('#rIso');if(ri){ri.value=st.iso??Math.min(caps.iso.max,Math.max(caps.iso.min,200));$('#oIso').textContent=Math.round(ri.value);ri.oninput=()=>{$('#oIso').textContent=Math.round(ri.value);camSet({exposureMode:'manual',exposureTime:Math.min(caps.exposureTime.max,Math.max(caps.exposureTime.min,et)),iso:+ri.value})}}
+ const cf=$('#cFoc');if(cf)cf.onclick=async()=>{camMan.focus=!camMan.focus;await camSet(camMan.focus?{focusMode:'manual',focusDistance:+$('#rFoc').value}:{focusMode:'continuous'});renderCamCtl()};
+ const cs=$('#cSh');if(cs)cs.onclick=async()=>{camMan.shutter=!camMan.shutter;const ok=await camSet(camMan.shutter?{exposureMode:'manual',exposureTime:Math.min(caps.exposureTime.max,Math.max(caps.exposureTime.min,et)),...(caps.iso?{iso:+($('#rIso')?.value||st.iso||200)}:{})}:{exposureMode:'continuous'});
+  if(!ok){camMan.shutter=false;toast('Tu cámara no aceptó la obturación manual')}renderCamCtl()};
+ const ct=$('#cTorch');if(ct)ct.onclick=async()=>{camMan.torch=!camMan.torch;await camSet({torch:camMan.torch});renderCamCtl()};
+}
 function setLook(id){const l=byId(id);if(!l)return;S.look=id;S.grain=l.fx.grain;S.hal=l.fx.hal;S.vig=l.fx.vig;syncUI();save()}
 $('#looks').addEventListener('click',e=>{const b=e.target.closest('.lk');if(b){setLook(b.dataset.id);refDue=true}});
 $('#refCam').onclick=()=>{const el=source();if(el){setRef(el,true);toast('Foto de referencia actualizada')}else toast('La cámara aún no está lista')};
@@ -660,16 +701,74 @@ function layout(){const r=stage.getBoundingClientRect(),a=view.width/view.height
 function hint(){$('#hint').classList.toggle('on',S.src==='camera'&&srcH>srcW*1.1&&(ASPECT[S.aspect]||1)>1.2)}
 addEventListener('resize',layout);
 
-let drag=false;
-view.addEventListener('pointerdown',e=>{if(!cmpOn)return;drag=true;view.setPointerCapture(e.pointerId);moveSplit(e)});
-view.addEventListener('pointermove',e=>{if(drag)moveSplit(e)});
-view.addEventListener('pointerup',()=>drag=false);
+const pts=new Map();let gest=null,lpT=0,lastTap={t:0,x:0,y:0},afT=0,afLock=false,afX=0,afY=0;
+const afEl=$('#af'),zpEl=$('#zp');
+const evRange=()=>caps.exposureCompensation&&S.src==='camera'?caps.exposureCompensation:{min:-2,max:2,step:.05};
+const evNow=()=>caps.exposureCompensation&&S.src==='camera'?hwEv:S.ev;
+function setEv(v){const r=evRange();v=Math.min(r.max,Math.max(r.min,Math.round(v/(r.step||.05))*(r.step||.05)));
+ if(caps.exposureCompensation&&S.src==='camera'){hwEv=v;const now=performance.now();if(now-evT>90){evT=now;camSet({exposureCompensation:v})}else if(!evPend){evPend=true;setTimeout(()=>{evPend=false;camSet({exposureCompensation:hwEv})},100)}}
+ else{S.ev=v;syncUI();save()}
+ afShowEv()}
+function afShowEv(){const r=evRange(),v=evNow(),k=(v-(r.min+r.max)/2)/((r.max-r.min)/2||1);
+ $('#afSun').style.transform=`translateY(${(-k*34).toFixed(1)}px)`;$('#afEv').textContent=Math.abs(v)<.05?'':(v>0?'+':'')+v.toFixed(1)}
+function afShow(x,y,pop){const f=stage.getBoundingClientRect();afX=x;afY=y;afEl.style.left=(x-f.left)+'px';afEl.style.top=(y-f.top)+'px';
+ afEl.classList.toggle('left',x>f.right-150);afEl.classList.add('on');afEl.classList.remove('dim');
+ if(pop){afEl.classList.remove('pop');void afEl.offsetWidth;afEl.classList.add('pop')}afShowEv();
+ clearTimeout(afT);afT=setTimeout(()=>{if(afLock)afEl.classList.add('dim');else afEl.classList.remove('on')},2600)}
+function frameUV(x,y){const f=$('#frame').getBoundingClientRect(),u=(x-f.left)/f.width,v=(y-f.top)/f.height;if(u<0||u>1||v<0||v>1)return null;
+ const a=view.width/view.height,as=srcW/srcH,z=Math.max(1,S.zoom/hwZoom),sx=(as>a?a/as:1)/z,sy=(as>a?1:as/a)/z;return{x:cl((u-.5)*sx+.5),y:cl((v-.5)*sy+.5)}}
+const mcv=document.createElement('canvas');mcv.width=mcv.height=8;const mctx=mcv.getContext('2d',{willReadFrequently:true});
+function meterAt(p){const el=source();if(!el)return null;const w=el.videoWidth,h=el.videoHeight,r=Math.max(8,w*.03);
+ try{mctx.drawImage(el,p.x*w-r,p.y*h-r,r*2,r*2,0,0,8,8);const d=mctx.getImageData(0,0,8,8).data;let l=0;for(let i=0;i<d.length;i+=4)l+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255;return l/64}catch(e){return null}}
+async function focusAt(x,y,lock){
+ const p=frameUV(x,y);if(!p)return;afLock=lock;afEl.classList.toggle('lock',lock);afShow(x,y,true);
+ let hw=false;
+ if(camTrack&&S.src==='camera'){const o={};if(navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest)o.pointsOfInterest=[p];
+  if(has('focusMode','single-shot'))o.focusMode='single-shot';else if(has('focusMode','continuous'))o.focusMode='continuous';
+  if(!camMan.shutter&&has('exposureMode','continuous'))o.exposureMode='continuous';
+  if(Object.keys(o).length)hw=await camSet(o)&&!!o.pointsOfInterest;
+  if(lock&&has('exposureMode','manual')&&caps.exposureTime){const st=camTrack.getSettings?.()||{};if(st.exposureTime)await camSet({exposureMode:'manual',exposureTime:st.exposureTime,...(st.iso?{iso:st.iso}:{})})}}
+ if(!hw&&!lock){const l=meterAt(p);if(l!=null){const r=evRange();S.ev=Math.min(2,Math.max(-2,Math.log2(.42/Math.max(l,.02))*.8));if(!(caps.exposureCompensation&&S.src==='camera'))afShowEv();syncUI();save()}}
+ $('#afLock').textContent=lock?(has('exposureMode','manual')&&caps.exposureTime?'AE/AF bloqueado':has('focusMode','single-shot')?'AF bloqueado':'Punto fijado'):'';
+ if(lock&&navigator.vibrate)try{navigator.vibrate(18)}catch(e){}
+}
+async function resetAuto(){
+ afLock=false;afEl.classList.remove('lock','on');hwEv=0;S.ev=0;
+ if(camTrack&&S.src==='camera'){const o={};if(has('focusMode','continuous'))o.focusMode='continuous';if(!camMan.shutter&&has('exposureMode','continuous'))o.exposureMode='continuous';
+  if(caps.exposureCompensation)o.exposureCompensation=0;if(navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest)o.pointsOfInterest=[{x:.5,y:.5}];await camSet(o)}
+ syncUI();save();toast('Enfoque y exposición automáticos')}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function zoomTo(z){S.zoom=Math.round(Math.min(4,Math.max(1,z))*20)/20;applyZoom();dirty=true;
+ const r=$('#r_zoom');if(r){r.value=S.zoom;r.style.setProperty('--p',((S.zoom-1)/3*100)+'%');$('#o_zoom').textContent=S.zoom.toFixed(1)+'×'}
+ zpEl.textContent=S.zoom.toFixed(1)+'×';zpEl.classList.add('on');clearTimeout(zpEl._t);zpEl._t=setTimeout(()=>{zpEl.classList.remove('on');save()},700)}
+view.addEventListener('pointerdown',e=>{
+ try{view.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pts.size===1&&sheetOpen){closeSheet();gest={type:'none'};return}
+ if(pts.size===2){clearTimeout(lpT);const[a,b]=[...pts.values()];gest={type:'pinch',d0:Math.max(20,dist(a,b)),z0:S.zoom};return}
+ if(pts.size>2)return;
+ if(cmpOn&&!recording){gest={type:'split'};moveSplit(e);return}
+ gest={type:'tap',x0:e.clientX,y0:e.clientY,ev0:evNow(),moved:false};
+ clearTimeout(lpT);lpT=setTimeout(()=>{if(gest&&gest.type==='tap'&&!gest.moved){gest.type='done';focusAt(gest.x0,gest.y0,true)}},550)});
+view.addEventListener('pointermove',e=>{
+ if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gest)return;
+ if(gest.type==='pinch'&&pts.size>=2){const[a,b]=[...pts.values()];zoomTo(gest.z0*dist(a,b)/gest.d0);return}
+ if(gest.type==='split'){moveSplit(e);return}
+ if(gest.type==='tap'||gest.type==='ev'){const dy=e.clientY-gest.y0,dx=e.clientX-gest.x0;
+  if(gest.type==='tap'&&Math.hypot(dx,dy)>12){gest.moved=true;clearTimeout(lpT);if(afEl.classList.contains('on')&&Math.abs(dy)>Math.abs(dx))gest.type='ev';else gest.type='none'}
+  if(gest.type==='ev'){const r=evRange();setEv(gest.ev0-dy/160*(r.max-r.min)/4);clearTimeout(afT);afEl.classList.add('on');afEl.classList.remove('dim')}}});
+const endP=e=>{pts.delete(e.pointerId);clearTimeout(lpT);if(!gest)return;
+ if(gest.type==='tap'&&!gest.moved){const now=performance.now();
+  if(now-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40){lastTap.t=0;resetAuto()}
+  else{lastTap={t:now,x:e.clientX,y:e.clientY};focusAt(gest.x0,gest.y0,false)}}
+ if(gest.type==='ev'){afShow(afX,afY,false);if(!(caps.exposureCompensation&&S.src==='camera'))save()}
+ if(pts.size===0)gest=null};
+view.addEventListener('pointerup',endP);view.addEventListener('pointercancel',endP);
 function moveSplit(e){const f=$('#frame').getBoundingClientRect();splitX=cl((e.clientX-f.left)/f.width)}
 
 $('#pick').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;wake();
  if(!f.type.startsWith('video/')){toast('Elige un video');return}
  if(fileV.src)URL.revokeObjectURL(fileV.src);fileV.src=URL.createObjectURL(f);fileV.loop=true;fileV.play().catch(()=>{});
- stopCam();S.src='file';connectAudio();syncUI();refDue=true;
+ stopCam();S.src='file';connectAudio();syncUI();renderCamCtl();refDue=true;
  toast('Toca grabar para exportar el clip con el look')};
 
 $('#cube').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
@@ -694,7 +793,7 @@ function boot(hotS){
  let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  S={...D,...stored,...(hotS||{})};S.src='camera';if(S.look==='custom')S.look='kodak';
  if(gl){try{glInit()}catch(e){console.error(e);$('#err').classList.add('on')}}
- audioInit();renderTakes();syncUI();layout();lockOri();
+ audioInit();renderTakes();syncUI();layout();lockOri();renderCamCtl();
  try{const d=localStorage.getItem('rodaje.ref');if(d&&gl){const im=new Image();im.onload=()=>setRef(im,false);im.src=d}}catch(e){}
  if(S.src==='camera')startCamera();
  requestAnimationFrame(loop);
