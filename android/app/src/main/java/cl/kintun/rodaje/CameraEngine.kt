@@ -6,6 +6,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.os.Build
 import android.hardware.camera2.CaptureRequest
 import android.hardware.display.DisplayManager
 import android.net.Uri
@@ -70,11 +72,12 @@ class Settings(ctx: Context) {
     var iso by mutableIntStateOf(p.getInt("iso", 200))
     var manualFocus by mutableStateOf(false)
     var focus by mutableFloatStateOf(0f)
+    var stab by mutableStateOf(p.getBoolean("stab", true))
 
     fun save() {
         p.edit().putString("look", look).putFloat("mix", mix).putFloat("grain", grain).putFloat("hal", hal).putFloat("vig", vig)
             .putString("aspect", aspect).putInt("fps", fps).putString("res", res).putBoolean("guides", guides)
-            .putBoolean("front", front).putInt("iso", iso).apply()
+            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).apply()
     }
 }
 
@@ -111,6 +114,8 @@ class CameraEngine(private val act: ComponentActivity) {
     var fpsActual by mutableIntStateOf(30)
     var qualityLabel by mutableStateOf("")
     var effectOn by mutableStateOf(true)
+    /** What stabilization the camera offers: empty, "Digital del teléfono" or "Óptica del lente". */
+    var stabKind by mutableStateOf("")
 
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -120,6 +125,8 @@ class CameraEngine(private val act: ComponentActivity) {
     private var fpsRanges: List<Range<Int>> = emptyList()
     private var expRange: Range<Long>? = null
     private var evAcc = 0f
+    private var eisMode: Int? = null
+    private var oisOn = false
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
@@ -206,6 +213,15 @@ class CameraEngine(private val act: ComponentActivity) {
         isoMax = iso?.upper ?: 1600
         expRange = c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
         fpsRanges = c2.getCameraCharacteristic(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.toList() ?: emptyList()
+        val vs = c2.getCameraCharacteristic(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES) ?: IntArray(0)
+        eisMode = when {
+            Build.VERSION.SDK_INT >= 33 && vs.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION) -> CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION
+            vs.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) -> CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
+            else -> null
+        }
+        val ois = c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION) ?: IntArray(0)
+        oisOn = ois.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON)
+        stabKind = if (eisMode != null) "Digital del teléfono" else if (oisOn) "Óptica del lente" else ""
         minFocus = if (manualSensor) (c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) else 0f
         qualityLabel = try {
             val sup = Recorder.getVideoCapabilities(info).getSupportedQualities(DynamicRange.SDR)
@@ -232,6 +248,12 @@ class CameraEngine(private val act: ComponentActivity) {
         if (s.manualFocus && minFocus > 0f) {
             b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
             b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, s.focus * minFocus)
+        }
+        val eis = eisMode
+        if (eis != null) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, if (s.stab) eis else CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
+        } else if (oisOn) {
+            b.setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, if (s.stab) CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON else CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
         }
         try { Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build()) } catch (e: Exception) { Log.e(TAG, "options", e) }
     }

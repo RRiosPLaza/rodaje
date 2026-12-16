@@ -84,7 +84,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -134,6 +141,28 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Checks GitHub for a newer build of the app; the APK link always points to the newest one. */
+object Updater {
+    private const val API = "https://api.github.com/repos/RRiosPLaza/rodaje/releases/latest"
+    const val APK = "https://github.com/RRiosPLaza/rodaje/releases/latest/download/Rodaje.apk"
+
+    suspend fun latest(): Int? = withContext(Dispatchers.IO) {
+        try {
+            val c = URL(API).openConnection() as HttpURLConnection
+            c.connectTimeout = 6000
+            c.readTimeout = 6000
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            c.inputStream.bufferedReader().use { JSONObject(it.readText()).optString("tag_name").removePrefix("android-").toIntOrNull() }
+        } catch (e: Exception) { null }
+    }
+
+    fun current(ctx: Context): Int = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode.toInt() } catch (e: Exception) { 0 }
+
+    fun open(ctx: Context) {
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+}
+
 data class Af(val x: Float, val y: Float, val lock: Boolean, val t: Long)
 
 private fun hasCamera(ctx: Context) = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -180,7 +209,9 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
         RodajeWidget.refresh(ctx)
     }
     LaunchedEffect(granted, s.front, s.res) { if (granted) engine.bind(pv, s) }
-    LaunchedEffect(engine.ready, s.fps, s.shutter180, s.iso, s.manualFocus, s.focus) { if (engine.ready) engine.applyOptions(s); s.save() }
+    var update by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { delay(3000); val l = Updater.latest(); if (l != null && l > Updater.current(ctx)) update = l }
+    LaunchedEffect(engine.ready, s.fps, s.shutter180, s.iso, s.manualFocus, s.focus, s.stab) { if (engine.ready) engine.applyOptions(s); s.save() }
     LaunchedEffect(pending.value, engine.ready) {
         when (pending.value) {
             null -> {}
@@ -240,6 +271,30 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
             "ajustes" -> SidePanel("Ajustes", { panel.value = null }) { SettingsBody(engine, s) }
         }
         ToastView(engine, Modifier.align(Alignment.TopCenter))
+        if (update != null && !engine.isRecording && panel.value == null) UpdateBanner({ Updater.open(ctx) }, { update = null }, Modifier.align(Alignment.BottomStart))
+    }
+}
+
+@Composable
+fun UpdateBanner(onUpdate: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    Row(
+        modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp)
+            .clip(RoundedCornerShape(18.dp)).background(Glass).border(1.dp, Lav, RoundedCornerShape(18.dp))
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Hay una versión nueva de Rodaje", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Actualizar", color = Color(0xFF141118), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Lav).clickable(onClick = onUpdate).padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(12.dp)) {
+                drawLine(Mute, Offset(0f, 0f), Offset(size.width, size.height), 3f, StrokeCap.Round)
+                drawLine(Mute, Offset(size.width, 0f), Offset(0f, size.height), 3f, StrokeCap.Round)
+            }
+        }
     }
 }
 
@@ -498,6 +553,7 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
         if (engine.manualSensor) Chip("Obturación 180°", "1/${engine.fpsActual * 2} s, movimiento de cine", s.shutter180) { s.shutter180 = !s.shutter180 }
         if (engine.minFocus > 0f) Chip("Enfoque manual", "Para hacer foco a mano", s.manualFocus) { s.manualFocus = !s.manualFocus }
+        if (engine.stabKind.isNotEmpty()) Chip("Estabilización", engine.stabKind, s.stab) { s.stab = !s.stab }
         if (engine.hasFlash) Chip("Linterna", null, engine.torch) { engine.setTorchOn(!engine.torch) }
         Chip("Guías de tercios", null, s.guides) { s.guides = !s.guides }
     }
@@ -506,6 +562,8 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
         val dist = if (s.focus < 0.01f) "Infinito" else "%.2f m".format(1f / (s.focus * engine.minFocus))
         SliderRow("Distancia de foco", s.focus, 0f..1f, dist) { s.focus = it }
     }
+    if (engine.stabKind.isEmpty() && engine.ready) Fine("Esta cámara no ofrece estabilización a otras apps.")
+    if (engine.stabKind == "Digital del teléfono" && s.stab) Fine("La estabilización digital recorta un poco los bordes de la imagen.")
     Fine("Toca la imagen para enfocar y medir la luz, desliza hacia arriba o abajo para la exposición, mantén presionado para bloquear, doble toque para volver a automático y pellizca para el zoom. El lente del teléfono tiene apertura fija.")
 }
 
@@ -530,6 +588,25 @@ fun FormatTab(engine: CameraEngine, s: Settings) {
     }
     Fine("Graba MP4 con sonido directo en el álbum Cámara de tu galería${if (engine.qualityLabel.isNotEmpty()) " · " + engine.qualityLabel else ""}. En formatos más anchos que 16:9 las barras negras quedan dentro del video.")
     if (!engine.effectOn) Fine("Esta cámara no permite aplicar looks en vivo; graba con el color del teléfono.")
+    Label("Versión")
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Rodaje ${Updater.current(ctx)}", color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Chip(if (checking) "Buscando…" else "Buscar actualización", null, false, enabled = !checking) {
+            checking = true
+            scope.launch {
+                val l = Updater.latest()
+                checking = false
+                when {
+                    l == null -> engine.post("No se pudo revisar; ¿hay internet?")
+                    l > Updater.current(ctx) -> Updater.open(ctx)
+                    else -> engine.post("Ya tienes la última versión")
+                }
+            }
+        }
+    }
 }
 
 @Composable
