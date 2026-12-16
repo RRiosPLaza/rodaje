@@ -25,7 +25,8 @@ sleep 2
 adb shell am start -n $P/.MainActivity --es rodaje.action rec
 sleep 15
 adb exec-out screencap -p > out/3_grabando_vertical.png
-adb shell input tap $(( PW / 2 )) $(( PH - $(dp 63) ))
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+adb shell am start -n $P/.MainActivity --es rodaje.action stop
 sleep 12
 adb exec-out screencap -p > out/4_guardado_vertical.png
 
@@ -34,8 +35,9 @@ sleep 4
 adb exec-out screencap -p > out/4b_formato_vertical.png
 adb shell input keyevent KEYCODE_BACK
 sleep 2
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
 adb emu rotate
-sleep 8
+sleep 12
 adb exec-out screencap -p > out/5_horizontal.png
 adb shell am start -n $P/.MainActivity --es rodaje.action rec
 sleep 15
