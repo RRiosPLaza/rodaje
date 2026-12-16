@@ -214,7 +214,7 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
         s.save()
         RodajeWidget.refresh(ctx)
     }
-    LaunchedEffect(granted, s.front, s.res, s.lens) { if (granted) engine.bind(pv, s) }
+    LaunchedEffect(granted, s.front, s.res, s.lens, engine.dispRot) { if (granted) engine.bind(pv, s) }
     var update by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { delay(3000); val l = Updater.latest(); if (l != null && l > Updater.current(ctx)) update = l }
     LaunchedEffect(engine.ready, s.fps, s.shutter180, s.iso, s.manualFocus, s.focus, s.stab, s.wb, s.wbLock) { if (engine.ready) engine.applyOptions(s); s.save() }

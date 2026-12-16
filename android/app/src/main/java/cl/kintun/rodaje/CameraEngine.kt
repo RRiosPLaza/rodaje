@@ -159,6 +159,10 @@ class CameraEngine(private val act: ComponentActivity) {
     private var orientLocked = false
     private var oisOn = false
 
+    /** Display rotation the camera should be bound for. Changing it rebinds, so a vertical or horizontal take gets the full frame. */
+    var dispRot by mutableIntStateOf(rotation())
+        private set
+
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
@@ -167,6 +171,7 @@ class CameraEngine(private val act: ComponentActivity) {
             if (!isRecording) videoCapture?.targetRotation = r
             preview?.targetRotation = r
             updateRelRot()
+            if (!isRecording) dispRot = r
         }
     }
 
@@ -208,6 +213,8 @@ class CameraEngine(private val act: ComponentActivity) {
     private fun rebind(pv: PreviewView, s: Settings) {
         val prov = provider ?: return
         ready = false
+        val sameCam = camera != null && isFront == s.front && (s.front || lensId == s.lens || s.lens.isEmpty())
+        val keep = Triple(zoom, evIdx, torch)
         prov.unbindAll()
         val rot = rotation()
         val pre = Preview.Builder()
@@ -247,7 +254,11 @@ class CameraEngine(private val act: ComponentActivity) {
         isFront = s.front
         updateRelRot()
         readCaps(cam, s)
-        if (zoomMin < 1f && zoomMax >= 1f && abs(zoom - 1f) > 0.01f) changeZoom(1f)
+        if (sameCam) {
+            if (abs(zoom - keep.first) > 0.01f) changeZoom(keep.first)
+            if (evSupported && keep.second != 0) changeEv(keep.second)
+            if (keep.third && hasFlash) setTorchOn(true)
+        } else if (zoomMin < 1f && zoomMax >= 1f && abs(zoom - 1f) > 0.01f) changeZoom(1f)
         applyOptions(s)
         ready = true
     }
