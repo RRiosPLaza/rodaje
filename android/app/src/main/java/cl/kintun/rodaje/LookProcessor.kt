@@ -61,7 +61,13 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
 
     override fun onInputSurface(request: SurfaceRequest) {
         if (!ensureGl()) { request.willNotProvideSurface(); return }
-        val st = SurfaceTexture(oes)
+        current(pbuf)
+        val tex = IntArray(1)
+        GLES30.glGenTextures(1, tex, 0)
+        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex[0])
+        params(GLES11Ext.GL_TEXTURE_EXTERNAL_OES)
+        oes = tex[0]
+        val st = SurfaceTexture(tex[0])
         st.setDefaultBufferSize(request.resolution.width, request.resolution.height)
         val surface = Surface(st)
         st.setOnFrameAvailableListener(this, handler)
@@ -71,6 +77,7 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
             st.release()
             surface.release()
             if (input === st) input = null
+            if (display != EGL14.EGL_NO_DISPLAY) { current(pbuf); GLES30.glDeleteTextures(1, tex, 0) }
         }
     }
 
@@ -84,7 +91,8 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
             surfaceOutput.close()
         }
         val es = EGL14.eglCreateWindowSurface(display, config, surface, intArrayOf(EGL14.EGL_NONE), 0)
-        if (es == null || es == EGL14.EGL_NO_SURFACE) { Log.e(TAG, "No window surface"); return }
+        if (es == null || es == EGL14.EGL_NO_SURFACE) { Log.e(TAG, "No window surface for targets ${surfaceOutput.targets}"); return }
+        Log.i(TAG, "Output ${surfaceOutput.size} targets ${surfaceOutput.targets}")
         outputs[surfaceOutput] = es
     }
 
@@ -159,11 +167,6 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
             current(pbuf)
             prog = link(VS, FS)
             hprog = link(VS, FSH)
-            val t = IntArray(1)
-            GLES30.glGenTextures(1, t, 0)
-            oes = t[0]
-            GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oes)
-            params(GLES11Ext.GL_TEXTURE_EXTERNAL_OES)
             true
         } catch (e: Exception) {
             Log.e(TAG, "GL init failed", e)

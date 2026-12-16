@@ -297,6 +297,7 @@ class CameraEngine(private val act: ComponentActivity) {
                     isRecording = false
                     recording = null
                     val uri = ev.outputResults.outputUri
+                    Log.i(TAG, "Finalize error=${ev.error} uri=$uri")
                     if (uri != Uri.EMPTY) { lastUri = uri; post("Toma guardada en el álbum Cámara") }
                     else post("No se pudo guardar la toma (error ${ev.error})")
                     recNanos = 0L
