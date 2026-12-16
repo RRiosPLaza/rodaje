@@ -28,7 +28,7 @@ import kotlin.random.Random
  * and draws the result into every output CameraX gives it: the viewfinder and the video encoder.
  */
 class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener {
-    class Params(val look: Look, val mix: Float, val grain: Float, val hal: Float, val vig: Float, val aspect: Float)
+    class Params(val look: Look, val mix: Float, val grain: Float, val hal: Float, val vig: Float, val aspect: Float, val wb: FloatArray = floatArrayOf(1f, 1f, 1f))
 
     @Volatile var params = Params(Looks.byId("kodak"), 1f, 0.22f, 0.28f, 0.3f, 2.39f)
 
@@ -271,6 +271,7 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
             GLES30.glUniform1i(u(hprog, "uSrc"), 0)
             GLES30.glUniformMatrix4fv(u(hprog, "uTexM"), 1, false, outM, 0)
             GLES30.glUniform2f(u(hprog, "uRes"), w.toFloat(), h.toFloat())
+            GLES30.glUniform3f(u(hprog, "uWb"), p.wb[0], p.wb[1], p.wb[2])
             quadDraw()
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
@@ -289,6 +290,7 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
         GLES30.glUniform1i(u(prog, "uHalT"), 2)
         GLES30.glUniformMatrix4fv(u(prog, "uTexM"), 1, false, outM, 0)
         GLES30.glUniform1f(u(prog, "uN"), 33f)
+        GLES30.glUniform3f(u(prog, "uWb"), p.wb[0], p.wb[1], p.wb[2])
         GLES30.glUniform1f(u(prog, "uMix"), p.mix)
         GLES30.glUniform1f(u(prog, "uGrain"), p.grain)
         GLES30.glUniform1f(u(prog, "uHal"), p.hal)
@@ -324,12 +326,13 @@ uniform sampler3D uLut;
 uniform sampler2D uHalT;
 uniform float uN, uMix, uGrain, uHal, uVig;
 uniform vec2 uBox, uWeave;
+uniform vec3 uWb;
 uniform uint uFrame;
 float hf(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return float(v.x)*(1./4294967295.); }
 void main(){
   vec2 d=abs(vUv-.5)*2.;
   if(d.x>uBox.x||d.y>uBox.y){ o=vec4(0.,0.,0.,1.); return; }
-  vec3 c=texture(uSrc,vTex+uWeave).rgb;
+  vec3 c=min(texture(uSrc,vTex+uWeave).rgb*uWb,vec3(1.));
   c=mix(c,texture(uLut,c*((uN-1.)/uN)+.5/uN).rgb,uMix);
   if(uHal>.001) c+=texture(uHalT,vUv).rgb*vec3(1.,.42,.22)*uHal*1.8;
   float dv=length((vUv-.5)/uBox*1.4142);
@@ -353,6 +356,7 @@ out vec4 o;
 uniform samplerExternalOES uSrc;
 uniform mat4 uTexM;
 uniform vec2 uRes;
+uniform vec3 uWb;
 void main(){
   vec3 h=vec3(0.);
   for(int i=0;i<12;i++){
@@ -360,7 +364,7 @@ void main(){
     float r=i>5?.03:.013;
     vec2 p=vUv+vec2(cos(a)*uRes.y/uRes.x,sin(a))*r;
     vec2 t=(uTexM*vec4(p,0.,1.)).xy;
-    vec3 s=texture(uSrc,t).rgb;
+    vec3 s=min(texture(uSrc,t).rgb*uWb,vec3(1.));
     h+=s*smoothstep(.55,1.,dot(s,vec3(.2126,.7152,.0722)));
   }
   o=vec4(h*(1./12.),1.);

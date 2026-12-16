@@ -203,15 +203,15 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
     var zoomShown by remember { mutableLongStateOf(0L) }
     val pv = remember { PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FIT_CENTER; implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
 
-    LaunchedEffect(s.look, s.mix, s.grain, s.hal, s.vig, s.aspect) {
-        engine.processor.params = LookProcessor.Params(Looks.byId(s.look), s.mix, s.grain, s.hal, s.vig, Looks.aspectOf(s.aspect))
+    LaunchedEffect(s.look, s.mix, s.grain, s.hal, s.vig, s.aspect, s.temp, s.tint) {
+        engine.processor.params = LookProcessor.Params(Looks.byId(s.look), s.mix, s.grain, s.hal, s.vig, Looks.aspectOf(s.aspect), s.wbGains())
         s.save()
         RodajeWidget.refresh(ctx)
     }
     LaunchedEffect(granted, s.front, s.res, s.lens) { if (granted) engine.bind(pv, s) }
     var update by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { delay(3000); val l = Updater.latest(); if (l != null && l > Updater.current(ctx)) update = l }
-    LaunchedEffect(engine.ready, s.fps, s.shutter180, s.iso, s.manualFocus, s.focus, s.stab) { if (engine.ready) engine.applyOptions(s); s.save() }
+    LaunchedEffect(engine.ready, s.fps, s.shutter180, s.iso, s.manualFocus, s.focus, s.stab, s.wb, s.wbLock) { if (engine.ready) engine.applyOptions(s); s.save() }
     LaunchedEffect(pending.value, engine.ready) {
         when (pending.value) {
             null -> {}
@@ -382,6 +382,10 @@ fun Hud(engine: CameraEngine, s: Settings, modifier: Modifier) {
         Text(if (engine.isRecording) "REC" else "STBY", color = if (engine.isRecording) RecRed else Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("${engine.fpsActual}p · 180°", color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
         Text(Looks.aspectLabel(s.aspect), color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            (CameraEngine.WB_HUD[s.wb] ?: "AWB") + if (s.wb == "auto" && s.wbLock) " fijo" else "",
+            color = if (s.wbLock) Amber else Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        )
         if (engine.lensMm > 0f) Text("${(engine.lensMm * engine.zoom).roundToInt()} mm", color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
         if (engine.qualityLabel.isNotEmpty()) Text(engine.qualityLabel, color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(Looks.byId(s.look).name, color = Lav, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -545,6 +549,18 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
     SliderRow("Grano de película", s.grain, 0f..1f, "${(s.grain * 100).roundToInt()}%") { s.grain = it }
     SliderRow("Halación", s.hal, 0f..1f, "${(s.hal * 100).roundToInt()}%") { s.hal = it }
     SliderRow("Viñeta", s.vig, 0f..1f, "${(s.vig * 100).roundToInt()}%") { s.vig = it }
+    Label("Balance de blancos")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (k in listOf("auto") + engine.wbModes) {
+            val lab = CameraEngine.WB_LABELS[k] ?: Pair(k, "")
+            Chip(lab.first, lab.second, s.wb == k) { s.wb = k; if (k != "auto") s.wbLock = false }
+        }
+        if (engine.wbLockOk && s.wb == "auto") Chip("Bloquear balance", "Fija el color actual", s.wbLock) { s.wbLock = !s.wbLock }
+    }
+    SliderRow("Temperatura", s.temp, -1f..1f, if (s.temp > 0.01f) "Cálido ${(s.temp * 100).roundToInt()}" else if (s.temp < -0.01f) "Frío ${(-s.temp * 100).roundToInt()}" else "Neutro") { s.temp = it }
+    SliderRow("Tinte", s.tint, -1f..1f, if (s.tint > 0.01f) "Magenta ${(s.tint * 100).roundToInt()}" else if (s.tint < -0.01f) "Verde ${(-s.tint * 100).roundToInt()}" else "Neutro") { s.tint = it }
+    if (abs(s.temp) > 0.01f || abs(s.tint) > 0.01f) Chip("Volver a neutro", null, false) { s.temp = 0f; s.tint = 0f }
+    Fine("En automático el teléfono corrige el color solo. Si la luz va a cambiar durante la toma, bloquéalo antes de grabar para que el color no salte. Temperatura y tinte afinan el resultado en cualquier modo.")
     Label("Cámara")
     if (!s.front && engine.lenses.size > 1) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {

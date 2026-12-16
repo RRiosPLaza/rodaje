@@ -55,6 +55,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** What the person chose, kept between sessions. */
@@ -76,11 +77,21 @@ class Settings(ctx: Context) {
     var focus by mutableFloatStateOf(0f)
     var stab by mutableStateOf(p.getBoolean("stab", true))
     var lens by mutableStateOf(p.getString("lens", "") ?: "")
+    var wb by mutableStateOf(p.getString("wb", "auto") ?: "auto")
+    var wbLock by mutableStateOf(false)
+    var temp by mutableFloatStateOf(p.getFloat("temp", 0f))
+    var tint by mutableFloatStateOf(p.getFloat("tint", 0f))
+
+    /** Fine tuning of white balance on top of the camera's own, as RGB gains for the shader. */
+    fun wbGains(): FloatArray {
+        val k = 1f / 2.2f
+        return floatArrayOf((1f + temp * 0.2f).coerceAtLeast(0.05f).pow(k), (1f - tint * 0.12f).coerceAtLeast(0.05f).pow(k), (1f - temp * 0.2f).coerceAtLeast(0.05f).pow(k))
+    }
 
     fun save() {
         p.edit().putString("look", look).putFloat("mix", mix).putFloat("grain", grain).putFloat("hal", hal).putFloat("vig", vig)
             .putString("aspect", aspect).putInt("fps", fps).putString("res", res).putBoolean("guides", guides)
-            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).putString("lens", lens).apply()
+            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).putString("lens", lens).putString("wb", wb).putFloat("temp", temp).putFloat("tint", tint).apply()
     }
 }
 
@@ -126,6 +137,10 @@ class CameraEngine(private val act: ComponentActivity) {
     var lensId by mutableStateOf("")
     /** 35 mm equivalent focal length of the bound lens at 1x. */
     var lensMm by mutableFloatStateOf(0f)
+    /** White balance presets this camera offers, besides automatic. */
+    var wbModes by mutableStateOf<List<String>>(emptyList())
+    var wbLockOk by mutableStateOf(false)
+    private var awbAvailable = intArrayOf(CameraMetadata.CONTROL_AWB_MODE_AUTO)
 
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -240,6 +255,9 @@ class CameraEngine(private val act: ComponentActivity) {
         }
         val ois = c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION) ?: IntArray(0)
         oisOn = ois.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON)
+        awbAvailable = c2.getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES) ?: intArrayOf(CameraMetadata.CONTROL_AWB_MODE_AUTO)
+        wbModes = WB_PRESETS.filter { awbAvailable.contains(it.second) }.map { it.first }
+        wbLockOk = c2.getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true
         stabKind = if (eisMode != null) "Digital del teléfono" else if (oisOn) "Óptica del lente" else ""
         minFocus = if (manualSensor) (c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) else 0f
         qualityLabel = try {
@@ -268,6 +286,9 @@ class CameraEngine(private val act: ComponentActivity) {
             b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
             b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, s.focus * minFocus)
         }
+        val awb = WB_PRESETS.firstOrNull { it.first == s.wb }?.second ?: CameraMetadata.CONTROL_AWB_MODE_AUTO
+        b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, if (awbAvailable.contains(awb)) awb else CameraMetadata.CONTROL_AWB_MODE_AUTO)
+        if (wbLockOk) b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, s.wbLock && awb == CameraMetadata.CONTROL_AWB_MODE_AUTO)
         val eis = eisMode
         if (eis != null) {
             b.setCaptureRequestOption(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, if (s.stab) eis else CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
@@ -371,5 +392,24 @@ class CameraEngine(private val act: ComponentActivity) {
         processor.release()
     }
 
-    companion object { private const val TAG = "Rodaje" }
+    companion object {
+        private const val TAG = "Rodaje"
+        /** Key, Camera2 mode, label, color temperature hint. */
+        val WB_PRESETS = listOf(
+            Pair("daylight", CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT),
+            Pair("cloudy", CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT),
+            Pair("shade", CameraMetadata.CONTROL_AWB_MODE_SHADE),
+            Pair("incandescent", CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT),
+            Pair("fluorescent", CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT),
+        )
+        val WB_LABELS = mapOf(
+            "auto" to Pair("Automático", "Se ajusta solo"),
+            "daylight" to Pair("Día", "5500 K, sol"),
+            "cloudy" to Pair("Nublado", "6500 K"),
+            "shade" to Pair("Sombra", "7500 K"),
+            "incandescent" to Pair("Tungsteno", "3200 K, ampolletas"),
+            "fluorescent" to Pair("Fluorescente", "4000 K, tubos"),
+        )
+        val WB_HUD = mapOf("auto" to "AWB", "daylight" to "5500K", "cloudy" to "6500K", "shade" to "7500K", "incandescent" to "3200K", "fluorescent" to "4000K")
+    }
 }
