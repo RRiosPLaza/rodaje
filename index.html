@@ -197,6 +197,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <div class="lab">Resolución</div><div class="chips" data-k="res"></div>
       <div class="lab">Calidad</div><div class="chips" data-k="q"></div>
       <p class="fine" id="codec">Graba en MP4.</p>
+      <p class="fine">Rodaje versión 3 · solo video</p>
     </div>
     <div class="pane" data-pane="snd">
       <div class="lab">Modo de sonido</div><div class="chips" data-k="audio"></div>
@@ -625,7 +626,9 @@ function boot(hotS){
  audioInit();renderTakes();syncUI();layout();
  if(S.src==='camera')startCamera();
  requestAnimationFrame(loop);
- if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude){const sw=navigator.serviceWorker,had=!!sw.controller;let re=false;
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+  sw.addEventListener('controllerchange',()=>{if(had&&!re&&!recording){re=true;location.reload()}})}
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d?.S)):boot(window.claude?.hot?.data?.S);
