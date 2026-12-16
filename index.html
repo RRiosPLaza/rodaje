@@ -21,6 +21,7 @@ button:disabled{opacity:.38;cursor:default}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.13)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--glass2)}}
+.pill{background:rgba(17,15,22,.64);border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.12)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -41,7 +42,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <main id="stage">
   <canvas id="view" width="1920" height="804" aria-label="Visor de la cámara con el look aplicado"></canvas>
   <div id="frame"><i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i><i class="c1"></i><i class="c2"></i></div>
-  <div id="hint" class="glass">Gira el teléfono para usar todo el sensor</div>
+  <div id="hint" class="pill">Gira el teléfono para usar todo el sensor</div>
 
 <style>
 #top{position:absolute;left:0;right:0;top:0;padding:var(--safe-t) var(--safe-r) 0 var(--safe-l);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
@@ -66,19 +67,17 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media (orientation:portrait){#hud{order:3;margin:0 auto}}
 </style>
   <header id="top">
-    <div class="seg glass" id="srcSeg" role="group" aria-label="Fuente de imagen">
+    <div class="seg pill" id="srcSeg" role="group" aria-label="Fuente de imagen">
       <button data-src="camera" aria-pressed="true">Cámara</button>
-      <button data-src="demo" aria-pressed="false">Demo</button>
       <button data-src="file" aria-pressed="false">Archivo</button>
     </div>
-    <div id="hud" class="glass" aria-live="off">
+    <div id="hud" class="pill" aria-live="off">
       <span id="recDot"></span><b id="tc">00:00:00:00</b><span id="st">STBY</span>
       <span id="hFmt">24p · 180°</span><span id="hAsp">2.39:1</span><span id="hLook">Kodak 2383</span>
       <span class="meter" title="Nivel de audio"><i id="mS"></i></span>
     </div>
     <div class="tools">
-      <button id="flip" class="ib glass" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg></button>
-      <button id="fs" class="ib glass" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button id="fs" class="ib pill" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
   </header>
 
@@ -91,9 +90,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media (orientation:portrait){#note{top:calc(var(--safe-t) + 112px)}}
 </style>
   <section id="note" class="glass" role="dialog" aria-label="Aviso de cámara">
-    <b>Vista previa sin cámara</b>
-    <p id="noteTxt">Aquí la cámara y el micrófono están bloqueados. Mira los looks con la escena demo o con un video o foto tuya. Instalada en tu teléfono, Rodaje graba con la cámara.</p>
-    <div class="row"><button class="chip" id="nDemo">Ver la escena demo</button><button class="chip" id="nFile">Probar con un video mío</button><button class="chip" id="nOk">Entendido</button></div>
+    <b>Sin cámara</b>
+    <p id="noteTxt">No se pudo abrir la cámara.</p>
+    <div class="row"><button class="chip" id="nRetry">Reintentar cámara</button><button class="chip" id="nFile">Usar un video mío</button><button class="chip" id="nOk">Entendido</button></div>
   </section>
 
 <style>
@@ -111,12 +110,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media (orientation:portrait){#rail{right:auto;left:50%;top:auto;bottom:var(--safe-b);transform:translateX(-50%);flex-direction:row;padding:7px 10px}#rec{margin:0 4px}}
 @media (orientation:landscape) and (max-height:440px){#rail{gap:2px;padding:6px 5px}.rb{min-height:50px;width:54px}#rec{width:66px;height:66px}#rec span{width:50px;height:50px}}
 </style>
-  <nav id="rail" class="glass" aria-label="Controles de grabación">
+  <nav id="rail" class="pill" aria-label="Controles de grabación">
     <button class="rb" id="bLooks" aria-label="Elegir look"><span class="sw" id="swatch"></span><small>Look</small></button>
-    <button class="rb" id="bTakes" aria-label="Ver tomas"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9.5h18M3 14.5h18M8 5v4.5M16 5v4.5M8 14.5V19M16 14.5V19"/></svg><small>Tomas</small><span id="badge">0</span></button>
-    <button id="rec" aria-label="Grabar"><span></span></button>
-    <button class="rb" id="bPhoto" aria-label="Sacar foto con el look"><svg viewBox="0 0 24 24"><path d="M4 8.5h3l2-2.5h6l2 2.5h3V19H4z"/><circle cx="12" cy="13" r="3.6"/></svg><small>Foto</small></button>
     <button class="rb" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><small>Ajustes</small></button>
+    <button id="rec" aria-label="Grabar"><span></span></button>
+    <button class="rb" id="bTakes" aria-label="Ver tomas"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9.5h18M3 14.5h18M8 5v4.5M16 5v4.5M8 14.5V19M16 14.5V19"/></svg><small>Tomas</small><span id="badge">0</span></button>
+    <button class="rb" id="flip" aria-label="Cambiar entre cámara trasera y frontal"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg><small>Girar</small></button>
   </nav>
 
 <style>
@@ -220,7 +219,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </style>
   <div id="toast" class="glass" role="status"></div>
   <div id="err"><p>Tu navegador no tiene WebGL2. Abre Rodaje en Chrome actualizado.</p></div>
-  <input type="file" id="pick" accept="video/*,image/*" hidden>
+  <input type="file" id="pick" accept="video/*" hidden>
   <input type="file" id="cube" accept=".cube" hidden>
 </main>
 
@@ -296,19 +295,19 @@ const FS=`#version 300 es
 precision highp float;precision highp sampler3D;
 in vec2 vUv;out vec4 o;
 uniform sampler2D uSrc;uniform sampler3D uLut;
-uniform float uN,uMix,uEv,uTemp,uTint,uGrain,uHal,uVig,uSplit;
+uniform float uN,uMix,uGrain,uHal,uVig,uSplit;uniform vec3 uGain;
 uniform vec4 uCrop;uniform vec2 uRes;uniform uint uFrame;
 float hf(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return float(v.x)*(1./4294967295.);}
-vec3 pre(vec3 c){vec3 l=pow(c,vec3(2.2))*exp2(uEv)*vec3(1.+uTemp*.2,1.-uTint*.12,1.-uTemp*.2);return pow(clamp(l,0.,1.),vec3(1./2.2));}
+vec3 pre(vec3 c){return min(c*uGain,vec3(1.));}
 void main(){
  vec2 uv=vec2(vUv.x,1.-vUv.y);uv=(uv-.5)*uCrop.xy+.5+uCrop.zw;
  vec3 raw=texture(uSrc,uv).rgb;vec3 c=pre(raw);
  c=mix(c,texture(uLut,c*((uN-1.)/uN)+.5/uN).rgb,uMix);
  if(uHal>.001){vec3 h=vec3(0);
-  for(int i=0;i<12;i++){float a=float(i)*1.0472+(i>5?.5236:0.);float r=i>5?.032:.014;
+  for(int i=0;i<8;i++){float a=float(i)*.7854;float r=(i%2==0)?.014:.03;
    vec2 d=vec2(cos(a)*uRes.y/uRes.x,sin(a))*r*uCrop.xy;vec3 s=pre(texture(uSrc,uv+d).rgb);
    h+=s*smoothstep(.55,1.,dot(s,vec3(.2126,.7152,.0722)));}
-  c+=h*(1./12.)*vec3(1.,.42,.22)*uHal*1.8;}
+  c+=h*.125*vec3(1.,.42,.22)*uHal*1.8;}
  float dv=length((vUv-.5)*1.4142);c*=mix(1.,1.-smoothstep(.3,1.3,dv),uVig);
  if(uGrain>.001){uvec2 q=uvec2(gl_FragCoord.xy);
   float n=(hf(uvec3(q,uFrame))-.5)*.6+(hf(uvec3(q/2u,uFrame+7u))-.5)*.8;
@@ -322,14 +321,17 @@ function glInit(){
  gl.bindAttribLocation(prog,0,'p');gl.linkProgram(prog);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
  gl.useProgram(prog);
- for(const n of['uSrc','uLut','uN','uMix','uEv','uTemp','uTint','uGrain','uHal','uVig','uSplit','uCrop','uRes','uFrame'])U[n]=gl.getUniformLocation(prog,n);
+ for(const n of['uSrc','uLut','uN','uMix','uGain','uGrain','uHal','uVig','uSplit','uCrop','uRes','uFrame'])U[n]=gl.getUniformLocation(prog,n);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  srcTex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,srcTex);
  texParams(gl.TEXTURE_2D);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
  gl.uniform1i(U.uSrc,0);gl.uniform1i(U.uLut,1);
- for(const l of LOOKS){l.N=33;l.tex=lutTex(bake(l.f,33),33)}
+ ensureLut(lookNow());idle(bakeRest);
 }
+const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:500}):f=>setTimeout(f,60);
+function ensureLut(l){if(!l.tex&&l.f){l.N=33;l.tex=lutTex(bake(l.f,33),33)}return l}
+function bakeRest(){const l=LOOKS.find(x=>!x.tex&&x.f);if(!l)return;ensureLut(l);idle(bakeRest)}
 function texParams(t){gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(t===gl.TEXTURE_3D)gl.texParameteri(t,gl.TEXTURE_WRAP_R,gl.CLAMP_TO_EDGE)}
 function bake(fn,N){const d=new Float32Array(N*N*N*4);let k=0;
@@ -338,57 +340,16 @@ function bake(fn,N){const d=new Float32Array(N*N*N*4);let k=0;
 function lutTex(data,N,old){const t=old||gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,t);texParams(gl.TEXTURE_3D);
  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA16F,N,N,N,0,gl.RGBA,gl.FLOAT,data);gl.activeTexture(gl.TEXTURE0);return t}
 
-/* ---------- Sources: camera, demo scene, file ---------- */
+/* ---------- Sources: camera or a video file ---------- */
 const camV=Object.assign(document.createElement('video'),{muted:true,playsInline:true,autoplay:true});
 const fileV=Object.assign(document.createElement('video'),{playsInline:true,loop:true});
-const fileImg=new Image();
-let fileKind=null,imgDirty=false,camTrack=null,caps={},srcW=16,srcH=9,hwZoom=1;
+let camTrack=null,caps={},srcW=16,srcH=9,hwZoom=1,newFrame=true;
 camV.setAttribute('playsinline','');fileV.setAttribute('playsinline','');
-
-function makeDemo(){
- const W=1600,H=900,hz=H*.6,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
- const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
- const grad=(y0,y1,st)=>{const g=b.createLinearGradient(0,y0,0,y1);st.forEach(([o,k])=>g.addColorStop(o,k));return g};
- b.fillStyle=grad(0,hz,[[0,'#0f1934'],[.38,'#39406f'],[.7,'#b4647a'],[.88,'#f29a69'],[1,'#ffd19a']]);b.fillRect(0,0,W,hz);
- for(let i=0;i<70;i++){b.fillStyle=`rgba(255,255,255,${Math.random()*.5})`;b.fillRect(Math.random()*W,Math.random()*hz*.35,1.5,1.5)}
- const sx=W*.3,sun=b.createRadialGradient(sx,hz-14,0,sx,hz-14,46);sun.addColorStop(0,'#fffaf0');sun.addColorStop(.6,'#ffe2b0');sun.addColorStop(1,'rgba(255,200,140,0)');
- b.fillStyle=sun;b.beginPath();b.arc(sx,hz-14,46,0,7);b.fill();
- const ridge=(base,amp,f,col,ph)=>{b.fillStyle=col;b.beginPath();b.moveTo(0,hz);for(let X=0;X<=W;X+=8)b.lineTo(X,base-amp*(Math.sin(X*f+ph)*.6+Math.sin(X*f*2.7+ph*2)*.3+Math.sin(X*f*7.1)*.1));b.lineTo(W,hz);b.fill()};
- ridge(hz-52,26,.004,'#4d3f6e',1);
- b.fillStyle='#5b4a7a';b.beginPath();b.moveTo(W*.42,hz);b.lineTo(W*.585,H*.285);b.quadraticCurveTo(W*.6,H*.272,W*.615,H*.285);b.lineTo(W*.79,hz);b.fill();
- b.fillStyle='#f3cdc0';b.beginPath();b.moveTo(W*.585,H*.285);b.quadraticCurveTo(W*.6,H*.272,W*.615,H*.285);b.lineTo(W*.655,H*.36);
- for(let i=0;i<=8;i++)b.lineTo(W*(.655-i*.0125),H*(.36+(i%2?.03:0)+(i%3?.01:0)));b.lineTo(W*.545,H*.36);b.fill();
- ridge(hz-18,16,.009,'#2a2a4a',3);
- b.fillStyle='#13261f';for(let X=-20;X<W+20;X+=14){const h=10+Math.abs(Math.sin(X*.05))*22+Math.random()*8;b.beginPath();b.ellipse(X,hz-4,9,h,0,0,7);b.fill()}b.fillRect(0,hz-6,W,6);
- const sky=document.createElement('canvas');sky.width=W;sky.height=hz;sky.getContext('2d').drawImage(bg,0,0);
- b.fillStyle=grad(hz,H,[[0,'#f0a274'],[.25,'#7d5a7d'],[1,'#141a30']]);b.fillRect(0,hz,W,H-hz);
- b.save();b.globalAlpha=.42;b.translate(0,hz*2);b.scale(1,-1);b.drawImage(sky,0,0);b.restore();
- b.fillStyle='#08110d';
- const bank=(pts)=>{b.beginPath();b.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>b.lineTo(p[0],p[1]));b.fill()};
- bank([[0,H],[0,H*.56],[W*.05,H*.6],[W*.12,H*.7],[W*.2,H*.8],[W*.26,H],]);
- bank([[W,H],[W,H*.5],[W*.94,H*.62],[W*.86,H*.74],[W*.8,H*.86],[W*.76,H]]);
- const pine=(X,Y,h)=>{b.beginPath();for(let k=0;k<5;k++){const y=Y-h+k*h*.19,w=h*(.08+k*.07);b.moveTo(X,y);b.lineTo(X-w,y+h*.3);b.lineTo(X+w,y+h*.3)}b.fill();b.fillRect(X-h*.025,Y-h*.08,h*.05,h*.1)};
- for(let i=0;i<14;i++){const t=i/13,h=170+Math.random()*120-t*60;
-  b.fillStyle=i%2?'#0a1712':'#0d1d16';pine(t*W*.2,H*.58+t*H*.3+20,h);pine(W-t*W*.22,H*.52+t*H*.34+20,h*1.05)}
- const bok=Array.from({length:30},()=>({x:Math.random()*W,y:H*.55+Math.random()*H*.45,r:14+Math.random()*48,v:.15+Math.random()*.5,p:Math.random()*6,c:['255,214,160','255,140,165','125,214,255','190,165,255','255,236,200'][Math.floor(Math.random()*5)],a:.18+Math.random()*.3}));
- return{canvas:c,draw(t){
-  x.globalCompositeOperation='source-over';x.drawImage(bg,0,0);x.globalCompositeOperation='lighter';
-  const gl2=x.createRadialGradient(sx,hz-14,0,sx,hz-14,420);gl2.addColorStop(0,`rgba(255,196,130,${.42+.04*Math.sin(t*.002)})`);gl2.addColorStop(1,'rgba(255,160,100,0)');x.fillStyle=gl2;x.fillRect(0,0,W,H);
-  for(let i=0;i<46;i++){const y=hz+4+i*i*.17,w=(90-i*1.4)*(.6+.4*Math.sin(t*.004+i*1.7));if(w>0){x.fillStyle=`rgba(255,214,160,${.5-i*.009})`;x.fillRect(sx-w/2,y,w,2)}}
-  for(let i=0;i<40;i++){const y=hz+8+((i*37+t*.01)%(H-hz-8)),X=(i*211+Math.sin(t*.001+i)*40)%W;x.fillStyle='rgba(255,220,200,.06)';x.fillRect(X,y,60+(i%5)*30,1)}
-  for(const o of bok){o.x+=o.v;if(o.x-o.r>W)o.x=-o.r;const g=x.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);const a=o.a*(.8+.2*Math.sin(t*.002+o.p));
-   g.addColorStop(0,`rgba(${o.c},${a*.7})`);g.addColorStop(.82,`rgba(${o.c},${a})`);g.addColorStop(1,`rgba(${o.c},0)`);x.fillStyle=g;x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()}
-  x.globalCompositeOperation='source-over'}}
-}
-const demo=makeDemo();
-
+const hasRVFC='requestVideoFrameCallback'in HTMLVideoElement.prototype;
+for(const v of[camV,fileV])if(hasRVFC){const cb=()=>{newFrame=true;v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb)}
 function source(){
- if(S.src==='demo'){demo.draw(performance.now());return[demo.canvas,1600,900,true]}
- if(S.src==='camera'&&camV.readyState>=2&&camV.videoWidth)return[camV,camV.videoWidth,camV.videoHeight,true];
- if(S.src==='file'){
-  if(fileKind==='video'&&fileV.readyState>=2&&fileV.videoWidth)return[fileV,fileV.videoWidth,fileV.videoHeight,true];
-  if(fileKind==='image'&&fileImg.naturalWidth){const u=imgDirty;imgDirty=false;return[fileImg,fileImg.naturalWidth,fileImg.naturalHeight,u]}}
- return null}
+ const v=S.src==='file'?fileV:camV;
+ return v.readyState>=2&&v.videoWidth?v:null}
 
 const gum=c=>navigator.mediaDevices.getUserMedia(c);
 const micC=()=>{const v=S.audio==='voz';return{echoCancellation:v,noiseSuppression:v,autoGainControl:v,channelCount:{ideal:2},sampleRate:{ideal:48000}}};
@@ -403,9 +364,13 @@ async function startCamera(){
   const at=st.getAudioTracks();if(at.length){micStream=new MediaStream(at);connectAudio()}
   camTrack=st.getVideoTracks()[0];camV.srcObject=new MediaStream([camTrack]);camV.play().catch(()=>{});
   caps=camTrack.getCapabilities?.()||{};applyZoom();$('#note').classList.remove('on');
- }catch(e){camFail()}
+ }catch(e){camFail(e)}
 }
-function camFail(){if(S.src==='camera'){S.src='demo';syncUI()}$('#note').classList.add('on')}
+function camFail(e){
+ $('#noteTxt').textContent=window.claude?'Aquí la cámara está bloqueada. Para grabar abre rriosplaza.github.io/rodaje en Chrome. Mientras, puedes aplicar un look a un video tuyo.'
+  :e&&e.name==='NotAllowedError'?'Rodaje necesita permiso de cámara y micrófono. Toca el ícono junto a la dirección, permite ambos y toca Reintentar.'
+  :'No se pudo abrir la cámara. Cierra otras apps que la estén usando y toca Reintentar.';
+ $('#note').classList.add('on')}
 async function getMic(){
  if(!navigator.mediaDevices?.getUserMedia)return;
  try{const s=await gum({audio:micC()});micStream?.getTracks().forEach(t=>t.stop());micStream=s;connectAudio()}catch(e){$('#micInfo').textContent='No hay acceso al micrófono en esta vista.'}
@@ -417,8 +382,7 @@ function applyZoom(){
 function setSource(src){
  if(recording)return;
  if(src==='file'){$('#pick').click();return}
- S.src=src;if(src==='camera')startCamera();else stopCam();
- fileV.pause();connectAudio();syncUI();save();thumbsDue=true;
+ S.src='camera';fileV.pause();startCamera();connectAudio();syncUI();save();thumbsDue=true;
 }
 
 /* ---------- Audio: mic or file -> low cut -> gain -> meter + recorder ---------- */
@@ -436,7 +400,7 @@ function connectAudio(){
  if(!actx)return;
  try{micSrc?.disconnect()}catch(e){}micSrc=null;
  try{fileSrc?.disconnect()}catch(e){}
- if(S.src==='file'&&fileKind==='video'){fileSrc||=actx.createMediaElementSource(fileV);fileSrc.connect(hp);mon.gain.value=1}
+ if(S.src==='file'&&fileV.src){fileSrc||=actx.createMediaElementSource(fileV);fileSrc.connect(hp);mon.gain.value=1}
  else{mon.gain.value=0;if(micStream){micSrc=actx.createMediaStreamSource(micStream);micSrc.connect(hp)}}
 }
 const wake=()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})};
@@ -452,12 +416,13 @@ function meter(now){
  if(curTab==='snd'&&sheetOpen){$('#mB').style.clipPath=`inset(0 ${100-pct}% 0 0)`;$('#pk').style.left=`calc(${cl((pkDb+48)/48)*100}% - 2px)`;$('#dbv').textContent=db<=-59?'— dB':Math.round(db)+' dB'}
 }
 
-/* ---------- Rendering ---------- */
-let frameNo=0,thumbsDue=true,wantStill=false,splitX=.5,cmpOn=false,wx=0,wy=0,flick=0,recording=false;
-const lookNow=()=>byId(S.look)||byId('kodak');
+/* ---------- Rendering (capped at the recording fps) ---------- */
+let frameNo=0,thumbsDue=true,splitX=.5,cmpOn=false,wx=0,wy=0,flick=0,recording=false,lastT=0,acc=0,lastMeter=0;
+const lookNow=()=>ensureLut(byId(S.look)||byId('kodak'));
+const tcEl=$('#tc');
 function outSize(){const a=ASPECT[S.aspect]||16/9,base=S.res===720?720:1080,maxW=base*16/9;let w,h;
  if(a>=1){w=Math.min(maxW,base*a);h=w/a}else{w=base;h=base/a}return[Math.round(w/2)*2,Math.round(h/2)*2]}
-function resizeOut(){const[w,h]=outSize();if(view.width!==w||view.height!==h){view.width=w;view.height=h}layout();thumbsDue=true}
+function resizeOut(){const[w,h]=outSize();if(view.width!==w||view.height!==h){view.width=w;view.height=h;layout();thumbsDue=true}}
 function render(w,h,look,fx,split,still){
  gl.viewport(0,0,w,h);
  const a=w/h,as=srcW/srcH,z=Math.max(1,S.zoom/hwZoom);
@@ -465,7 +430,8 @@ function render(w,h,look,fx,split,still){
  gl.uniform4f(U.uCrop,sx,sy,still?0:wx*sx,still?0:wy*sy);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,look.tex);gl.activeTexture(gl.TEXTURE0);
  gl.uniform1f(U.uN,look.N);gl.uniform1f(U.uMix,fx.mix);
- gl.uniform1f(U.uEv,S.ev+(still?0:flick));gl.uniform1f(U.uTemp,S.temp);gl.uniform1f(U.uTint,S.tint);
+ const e=2**(S.ev+(still?0:flick)),k=1/2.2;
+ gl.uniform3f(U.uGain,(e*(1+S.temp*.2))**k,(e*(1-S.tint*.12))**k,(e*Math.max(.05,1-S.temp*.2))**k);
  gl.uniform1f(U.uGrain,fx.grain);gl.uniform1f(U.uHal,fx.hal);gl.uniform1f(U.uVig,fx.vig);
  gl.uniform1f(U.uSplit,split);gl.uniform2f(U.uRes,w,h);gl.uniform1ui(U.uFrame,frameNo>>>0);
  gl.drawArrays(gl.TRIANGLES,0,3);
@@ -473,39 +439,38 @@ function render(w,h,look,fx,split,still){
 function drawThumbs(){
  const a=view.width/view.height,tw=a>=1?176:100,th=Math.round(tw/a);
  for(const l of LOOKS){const cv=document.querySelector(`.lk[data-id="${l.id}"] canvas`);if(!cv)continue;
-  if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}
+  ensureLut(l);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}
   render(tw,th,l,{mix:1,grain:l.fx.grain*.5,hal:l.fx.hal,vig:l.fx.vig},-1,true);
   cv.getContext('2d').drawImage(view,0,view.height-th,tw,th,0,0,tw,th)}
 }
-let lastThumb=0;
 function loop(now){
  requestAnimationFrame(loop);
- meter(now);
- if(recording)$('#tc').textContent=tc((now-recStart)/1000);
+ if(now-lastMeter>66){lastMeter=now;meter(now)}
+ const iv=1000/S.fps;acc+=now-(lastT||now);lastT=now;
+ if(acc<iv)return;acc=acc>iv*2?0:acc-iv;
+ if(recording)tcEl.textContent=tc((now-recStart)/1000);
  if(!gl)return;
- const s=source();
- if(!s){gl.viewport(0,0,view.width,view.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return}
- const[el,w,h,upd]=s;
- if(upd){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,srcTex);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,el)}catch(e){}}
- if(w!==srcW||h!==srcH){srcW=w;srcH=h;hint()}
+ const el=source();
+ if(!el){gl.viewport(0,0,view.width,view.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return}
+ if(newFrame||!hasRVFC){newFrame=false;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,srcTex);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,el)}catch(e){}}
+ if(el.videoWidth!==srcW||el.videoHeight!==srcH){srcW=el.videoWidth;srcH=el.videoHeight;hint()}
  frameNo++;
  const lk=lookNow();
  if(lk.weave){wx=mx(wx,(Math.random()-.5)*.004,.35);wy=mx(wy,(Math.random()-.5)*.006,.35);flick=(Math.random()-.5)*.07}else wx=wy=flick=0;
- if(!recording&&sheetOpen&&curTab==='look'&&(thumbsDue||now-lastThumb>1400)){thumbsDue=false;lastThumb=now;drawThumbs()}
+ if(thumbsDue&&!recording&&sheetOpen&&curTab==='look'){thumbsDue=false;drawThumbs()}
  render(view.width,view.height,lk,{mix:S.mix,grain:S.grain,hal:S.hal,vig:S.vig},cmpOn&&!recording?splitX:-1,false);
- if(wantStill){wantStill=false;view.toBlob(b=>b&&addTake(b,'photo',0),'image/jpeg',.95)}
 }
 
 /* ---------- Recording ---------- */
-let rec=null,chunks=[],recStart=0,vStream=null,wl=null,takeN=0;
+let rec=null,chunks=[],recStart=0,vStream=null,wl=null,takeN=0,MIME=null;
 const takes=[];
-function pickMime(){if(!window.MediaRecorder)return'';return['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||''}
+const pickMime=()=>MIME??=(!window.MediaRecorder?'':['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'');
 function tc(sec){const f=Math.floor(sec*S.fps),p=n=>String(n).padStart(2,'0');return[Math.floor(f/S.fps/3600),Math.floor(f/S.fps/60)%60,Math.floor(f/S.fps)%60,f%S.fps].map(p).join(':')}
 async function startRec(){
  if(!window.MediaRecorder||!view.captureStream){toast('Este navegador no puede grabar video.');return}
+ if(!source()){toast(S.src==='file'?'Elige un video primero':'La cámara aún no está lista');return}
  wake();
- if(S.src==='file'&&fileKind==='image'){wantStill=true;return}
- if(S.src==='file'&&fileKind==='video'){fileV.loop=false;fileV.currentTime=0;await fileV.play().catch(()=>{})}
+ if(S.src==='file'){fileV.loop=false;fileV.currentTime=0;await fileV.play().catch(()=>{})}
  vStream=view.captureStream(S.fps);
  const tracks=[...vStream.getVideoTracks()],at=dest?.stream.getAudioTracks()[0];if(at)tracks.push(at);
  const mime=pickMime(),opt={videoBitsPerSecond:S.q==='max'?24e6:12e6,audioBitsPerSecond:192e3};if(mime)opt.mimeType=mime;
@@ -520,33 +485,34 @@ function finishRec(){
  const dur=(performance.now()-recStart)/1000;vStream?.getVideoTracks().forEach(t=>t.stop());
  const blob=new Blob(chunks,{type:(rec.mimeType||'video/webm').split(';')[0]});
  recording=false;wl?.release().catch(()=>{});wl=null;
- if(fileKind==='video')fileV.loop=true;
- recUI();if(blob.size)addTake(blob,'video',dur);else toast('No se guardó nada: la toma quedó vacía.');
+ if(S.src==='file')fileV.loop=true;
+ recUI();if(blob.size)addTake(blob,dur);else toast('No se guardó nada: la toma quedó vacía.');
 }
 fileV.addEventListener('ended',()=>{if(recording)stopRec()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recording)stopRec()});
 function recUI(){
  stage.classList.toggle('rec',recording);$('#st').textContent=recording?'REC':'STBY';
  $('#rec').setAttribute('aria-label',recording?'Detener':'Grabar');
- $$('#srcSeg button,#flip,[data-k] .chip,#cmp').forEach(b=>b.disabled=recording);
+ $$('#srcSeg button,[data-k] .chip,#cmp').forEach(b=>b.disabled=recording);$('#flip').disabled=recording||S.src!=='camera';
+ if(!recording)tcEl.textContent='00:00:00:00';
  if(recording&&sheetOpen)closeSheet();
 }
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
-function addTake(blob,kind,dur){
- takeN++;const ext=kind==='photo'?'jpg':blob.type.includes('mp4')?'mp4':'webm';
- const t={title:`${kind==='photo'?'Foto':'Toma'} ${String(takeN).padStart(2,'0')}`,name:`Rodaje_${kind==='photo'?'F':'T'}${String(takeN).padStart(2,'0')}_${stamp()}.${ext}`,blob,url:URL.createObjectURL(blob),kind,dur,
-  info:`${lookNow().name} · ${view.width}×${view.height}${kind==='video'?' · '+S.fps+'p':''}`};
+function addTake(blob,dur){
+ takeN++;const n=String(takeN).padStart(2,'0'),ext=blob.type.includes('mp4')?'mp4':'webm';
+ const t={title:`Toma ${n}`,name:`Rodaje_T${n}_${stamp()}.${ext}`,blob,url:URL.createObjectURL(blob),dur,
+  info:`${lookNow().name} · ${view.width}×${view.height} · ${S.fps}p`};
  takes.unshift(t);renderTakes();
  $('#badge').textContent=takes.length;$('#badge').classList.add('on');
- toast(kind==='photo'?'Foto lista':`Toma ${String(takeN).padStart(2,'0')} lista · ${tc(dur).slice(3,8)}`,'Guardar',()=>saveTake(t));
+ toast(`Toma ${n} lista · ${tc(dur).slice(3,8)}`,'Guardar',()=>saveTake(t));
 }
 const mb=n=>(n/1048576).toFixed(n<1048576?2:1)+' MB';
 function renderTakes(){
  const el=$('#takeList');
- if(!takes.length){el.innerHTML='<p class="empty">Aún no hay tomas. Toca el botón rojo para grabar, o Foto para guardar un fotograma con el look.</p>';return}
+ if(!takes.length){el.innerHTML='<p class="empty">Aún no hay tomas. Toca el botón rojo para grabar.</p>';return}
  const share=!!navigator.canShare;
- el.innerHTML=takes.map((t,i)=>`<div class="take">${t.kind==='photo'?`<img src="${t.url}" alt="Foto ${i+1}">`:`<video src="${t.url}" controls playsinline preload="metadata"></video>`}
-  <div><b>${t.title}</b><p>${t.info}${t.kind==='video'?' · '+tc(t.dur).slice(3,8):''} · ${mb(t.blob.size)}</p><p>${t.name}</p>
+ el.innerHTML=takes.map((t,i)=>`<div class="take"><video src="${t.url}" controls playsinline preload="metadata"></video>
+  <div><b>${t.title}</b><p>${t.info} · ${tc(t.dur).slice(3,8)} · ${mb(t.blob.size)}</p><p>${t.name}</p>
   <div class="acts"><button class="mini pri" data-a="save" data-i="${i}">Guardar</button>${share?`<button class="mini" data-a="share" data-i="${i}">Compartir</button>`:''}<button class="mini" data-a="del" data-i="${i}">Borrar</button></div></div></div>`).join('');
 }
 $('#takeList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const t=takes[+b.dataset.i];if(!t)return;
@@ -579,8 +545,7 @@ function syncUI(){
  const lk=lookNow();$('#swatch').style.cssText=`--a:${lk.sw[0]};--b:${lk.sw[1]}`;
  $('#hLook').textContent=lk.name;$('#hAsp').textContent=CH.aspect.find(a=>a[0]===S.aspect)?.[1]||S.aspect;
  $('#hFmt').textContent=`${S.fps}p · 180° 1/${S.fps*2}`;
- $('#flip').style.visibility=S.src==='camera'?'visible':'hidden';
- if(!recording)$('#tc').textContent='00:00:00:00';
+ $('#flip').disabled=recording||S.src!=='camera';
  const m=pickMime();$('#codec').textContent=m?`Graba en ${m.includes('mp4')?'MP4 (H.264 + AAC)':'WebM (VP9/VP8 + Opus)'} a ${S.q==='max'?24:12} Mbps, con obturación sugerida de 1/${S.fps*2} s (regla de 180°).`:'Este navegador no puede grabar video; puedes sacar fotos con el look.';
  resizeOut();hint();
 }
@@ -599,11 +564,10 @@ $('#srcSeg').addEventListener('click',e=>{const b=e.target.closest('[data-src]')
 $('#flip').onclick=()=>{if(recording)return;S.facing=S.facing==='environment'?'user':'environment';save();startCamera()};
 $('#fs').onclick=async()=>{try{if(!document.fullscreenElement){await stage.requestFullscreen({navigationUI:'hide'});if(ASPECT[S.aspect]>=1)await screen.orientation?.lock?.('landscape').catch(()=>{})}else await document.exitFullscreen()}catch(e){toast('Pantalla completa no disponible aquí')}};
 $('#rec').onclick=()=>recording?stopRec():startRec();
-$('#bPhoto').onclick=()=>{wantStill=true;wake()};
 $('#bLooks').onclick=()=>toggleSheet('look');$('#bSet').onclick=()=>toggleSheet('img');$('#bTakes').onclick=()=>toggleSheet('takes');
 $('#close').onclick=closeSheet;
 $$('.tabs button').forEach(b=>b.onclick=()=>openSheet(b.dataset.tab));
-$('#nDemo').onclick=()=>{$('#note').classList.remove('on');setSource('demo')};
+$('#nRetry').onclick=()=>{$('#note').classList.remove('on');setSource('camera')};
 $('#nFile').onclick=()=>{$('#note').classList.remove('on');$('#pick').click()};
 $('#nOk').onclick=()=>$('#note').classList.remove('on');
 $('#cubeBtn').onclick=()=>$('#cube').click();
@@ -630,10 +594,10 @@ view.addEventListener('pointerup',()=>drag=false);
 function moveSplit(e){const f=$('#frame').getBoundingClientRect();splitX=cl((e.clientX-f.left)/f.width)}
 
 $('#pick').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;wake();
- if(f.type.startsWith('image/')){fileKind='image';fileImg.onload=()=>{imgDirty=true;thumbsDue=true};fileImg.src=URL.createObjectURL(f)}
- else{fileKind='video';fileV.src=URL.createObjectURL(f);fileV.loop=true;fileV.play().catch(()=>{})}
+ if(!f.type.startsWith('video/')){toast('Elige un video');return}
+ if(fileV.src)URL.revokeObjectURL(fileV.src);fileV.src=URL.createObjectURL(f);fileV.loop=true;fileV.play().catch(()=>{});
  stopCam();S.src='file';connectAudio();syncUI();thumbsDue=true;
- toast(fileKind==='video'?'Toca grabar para exportar el clip con el look':'Toca grabar o Foto para exportar la imagen')};
+ toast('Toca grabar para exportar el clip con el look')};
 
 $('#cube').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
  try{const{N,data}=parseCube(await f.text());let l=byId('custom');
@@ -656,7 +620,7 @@ function parseCube(txt){
 /* ---------- Boot ---------- */
 function boot(hotS){
  let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- S={...D,...stored,...(hotS||{})};if(S.src==='file')S.src='demo';if(S.look==='custom')S.look='kodak';
+ S={...D,...stored,...(hotS||{})};S.src='camera';if(S.look==='custom')S.look='kodak';
  if(gl){try{glInit()}catch(e){console.error(e);$('#err').classList.add('on')}}
  audioInit();renderTakes();syncUI();layout();
  if(S.src==='camera')startCamera();
