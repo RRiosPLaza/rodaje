@@ -22,6 +22,7 @@ import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraEffect
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.DynamicRange
@@ -54,6 +55,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** What the person chose, kept between sessions. */
 class Settings(ctx: Context) {
@@ -73,13 +75,17 @@ class Settings(ctx: Context) {
     var manualFocus by mutableStateOf(false)
     var focus by mutableFloatStateOf(0f)
     var stab by mutableStateOf(p.getBoolean("stab", true))
+    var lens by mutableStateOf(p.getString("lens", "") ?: "")
 
     fun save() {
         p.edit().putString("look", look).putFloat("mix", mix).putFloat("grain", grain).putFloat("hal", hal).putFloat("vig", vig)
             .putString("aspect", aspect).putInt("fps", fps).putString("res", res).putBoolean("guides", guides)
-            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).apply()
+            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).putString("lens", lens).apply()
     }
 }
+
+/** A back camera the phone lets apps use, with its 35 mm equivalent focal length. */
+class LensInfo(val id: String, val mm: Int, val label: String)
 
 @Suppress("UnsafeOptInUsageError")
 class CameraEngine(private val act: ComponentActivity) {
@@ -116,6 +122,10 @@ class CameraEngine(private val act: ComponentActivity) {
     var effectOn by mutableStateOf(true)
     /** What stabilization the camera offers: empty, "Digital del teléfono" or "Óptica del lente". */
     var stabKind by mutableStateOf("")
+    var lenses by mutableStateOf<List<LensInfo>>(emptyList())
+    var lensId by mutableStateOf("")
+    /** 35 mm equivalent focal length of the bound lens at 1x. */
+    var lensMm by mutableFloatStateOf(0f)
 
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -169,7 +179,13 @@ class CameraEngine(private val act: ComponentActivity) {
         else QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.HD))
         val rec = Recorder.Builder().setQualitySelector(qs).build()
         val vc = VideoCapture.Builder(rec).setTargetRotation(rot).build()
-        val sel = if (s.front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        val backs = try { prov.availableCameraInfos.filter { it.lensFacing == CameraSelector.LENS_FACING_BACK } } catch (e: Exception) { emptyList() }
+        lenses = backs.map { val mm = eqFocal(it); LensInfo(Camera2CameraInfo.from(it).cameraId, mm.roundToInt(), lensLabel(mm)) }
+            .distinctBy { it.id }.sortedBy { it.mm }
+        val want = lenses.firstOrNull { it.id == s.lens } ?: lenses.filter { it.mm > 0 }.minByOrNull { abs(it.mm - 26) } ?: lenses.firstOrNull()
+        val sel = if (s.front) CameraSelector.DEFAULT_FRONT_CAMERA
+        else if (want != null) CameraSelector.Builder().addCameraFilter { infos -> infos.filter { Camera2CameraInfo.from(it).cameraId == want.id } }.build()
+        else CameraSelector.DEFAULT_BACK_CAMERA
         val cam: Camera = try {
             effectOn = true
             prov.bindToLifecycle(act, sel, UseCaseGroup.Builder().addUseCase(pre).addUseCase(vc).addEffect(effect).build())
@@ -185,7 +201,10 @@ class CameraEngine(private val act: ComponentActivity) {
             }
         }
         camera = cam; preview = pre; videoCapture = vc
+        lensId = try { Camera2CameraInfo.from(cam.cameraInfo).cameraId } catch (e: Exception) { "" }
+        lensMm = eqFocal(cam.cameraInfo)
         readCaps(cam, s)
+        if (zoomMin < 1f && zoomMax >= 1f && abs(zoom - 1f) > 0.01f) changeZoom(1f)
         applyOptions(s)
         ready = true
     }
@@ -256,6 +275,21 @@ class CameraEngine(private val act: ComponentActivity) {
             b.setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, if (s.stab) CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON else CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
         }
         try { Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build()) } catch (e: Exception) { Log.e(TAG, "options", e) }
+    }
+
+    private fun eqFocal(info: CameraInfo): Float = try {
+        val c2 = Camera2CameraInfo.from(info)
+        val f = c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.minOrNull() ?: 0f
+        val sz = c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+        val diag = if (sz != null) sqrt(sz.width * sz.width + sz.height * sz.height) else 0f
+        if (diag > 0f) f * 43.27f / diag else 0f
+    } catch (e: Exception) { 0f }
+
+    private fun lensLabel(mm: Float) = when {
+        mm <= 0f -> "Lente"
+        mm < 20f -> "Gran angular"
+        mm < 36f -> "Principal"
+        else -> "Tele"
     }
 
     fun focus(pv: PreviewView, x: Float, y: Float, lock: Boolean) {

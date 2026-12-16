@@ -208,7 +208,7 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
         s.save()
         RodajeWidget.refresh(ctx)
     }
-    LaunchedEffect(granted, s.front, s.res) { if (granted) engine.bind(pv, s) }
+    LaunchedEffect(granted, s.front, s.res, s.lens) { if (granted) engine.bind(pv, s) }
     var update by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) { delay(3000); val l = Updater.latest(); if (l != null && l > Updater.current(ctx)) update = l }
     LaunchedEffect(engine.ready, s.fps, s.shutter180, s.iso, s.manualFocus, s.focus, s.stab) { if (engine.ready) engine.applyOptions(s); s.save() }
@@ -382,6 +382,7 @@ fun Hud(engine: CameraEngine, s: Settings, modifier: Modifier) {
         Text(if (engine.isRecording) "REC" else "STBY", color = if (engine.isRecording) RecRed else Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("${engine.fpsActual}p · 180°", color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
         Text(Looks.aspectLabel(s.aspect), color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (engine.lensMm > 0f) Text("${(engine.lensMm * engine.zoom).roundToInt()} mm", color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
         if (engine.qualityLabel.isNotEmpty()) Text(engine.qualityLabel, color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(Looks.byId(s.look).name, color = Lav, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
@@ -545,6 +546,11 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
     SliderRow("Halación", s.hal, 0f..1f, "${(s.hal * 100).roundToInt()}%") { s.hal = it }
     SliderRow("Viñeta", s.vig, 0f..1f, "${(s.vig * 100).roundToInt()}%") { s.vig = it }
     Label("Cámara")
+    if (!s.front && engine.lenses.size > 1) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+            for (l in engine.lenses) Chip(if (l.mm > 0) "${l.mm} mm" else "Lente ${l.id}", l.label, l.id == engine.lensId, enabled = !engine.isRecording) { s.lens = l.id }
+        }
+    }
     if (engine.evSupported) {
         val ev = engine.evIdx * engine.evStep
         SliderRow("Exposición", engine.evIdx.toFloat(), engine.evMin.toFloat()..engine.evMax.toFloat(), (if (ev > 0) "+" else "") + "%.1f EV".format(ev)) { engine.changeEv(it.roundToInt()) }
@@ -564,6 +570,7 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
     }
     if (engine.stabKind.isEmpty() && engine.ready) Fine("Esta cámara no ofrece estabilización a otras apps.")
     if (engine.stabKind == "Digital del teléfono" && s.stab) Fine("La estabilización digital recorta un poco los bordes de la imagen.")
+    Fine("El número en mm de arriba es la distancia focal equivalente: alrededor de 24 a 28 mm es el lente principal, menos de 20 mm es gran angular. En 2.39:1 ves todo el ancho del sensor con menos alto, por eso se siente más abierto que el video normal.")
     Fine("Toca la imagen para enfocar y medir la luz, desliza hacia arriba o abajo para la exposición, mantén presionado para bloquear, doble toque para volver a automático y pellizca para el zoom. El lente del teléfono tiene apertura fija.")
 }
 
