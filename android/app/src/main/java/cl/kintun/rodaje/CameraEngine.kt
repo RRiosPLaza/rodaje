@@ -1,0 +1,318 @@
+package cl.kintun.rodaje
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CaptureRequest
+import android.hardware.display.DisplayManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Log
+import android.util.Range
+import android.view.Surface
+import androidx.activity.ComponentActivity
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraEffect
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.DynamicRange
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FallbackStrategy
+import androidx.camera.video.MediaStoreOutputOptions
+import androidx.camera.video.Quality
+import androidx.camera.video.QualitySelector
+import androidx.camera.video.Recorder
+import androidx.camera.video.Recording
+import androidx.camera.video.VideoCapture
+import androidx.camera.video.VideoRecordEvent
+import androidx.camera.view.PreviewView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** What the person chose, kept between sessions. */
+class Settings(ctx: Context) {
+    private val p = ctx.getSharedPreferences("rodaje", Context.MODE_PRIVATE)
+    var look by mutableStateOf(p.getString("look", "kodak") ?: "kodak")
+    var mix by mutableFloatStateOf(p.getFloat("mix", 1f))
+    var grain by mutableFloatStateOf(p.getFloat("grain", 0.22f))
+    var hal by mutableFloatStateOf(p.getFloat("hal", 0.28f))
+    var vig by mutableFloatStateOf(p.getFloat("vig", 0.3f))
+    var aspect by mutableStateOf(p.getString("aspect", "2.39") ?: "2.39")
+    var fps by mutableIntStateOf(p.getInt("fps", 24))
+    var res by mutableStateOf(p.getString("res", "4k") ?: "4k")
+    var guides by mutableStateOf(p.getBoolean("guides", true))
+    var front by mutableStateOf(p.getBoolean("front", false))
+    var shutter180 by mutableStateOf(false)
+    var iso by mutableIntStateOf(p.getInt("iso", 200))
+    var manualFocus by mutableStateOf(false)
+    var focus by mutableFloatStateOf(0f)
+
+    fun save() {
+        p.edit().putString("look", look).putFloat("mix", mix).putFloat("grain", grain).putFloat("hal", hal).putFloat("vig", vig)
+            .putString("aspect", aspect).putInt("fps", fps).putString("res", res).putBoolean("guides", guides)
+            .putBoolean("front", front).putInt("iso", iso).apply()
+    }
+}
+
+@Suppress("UnsafeOptInUsageError")
+class CameraEngine(private val act: ComponentActivity) {
+    val processor = LookProcessor()
+    private val effect = object : CameraEffect(
+        CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE,
+        processor.executor,
+        processor,
+        Consumer<Throwable> { e -> Log.e(TAG, "effect", e) },
+    ) {}
+
+    var ready by mutableStateOf(false)
+    var isRecording by mutableStateOf(false)
+    var recNanos by mutableLongStateOf(0L)
+    var lastUri by mutableStateOf<Uri?>(null)
+    var message by mutableStateOf<String?>(null)
+    var msgId by mutableIntStateOf(0)
+    var zoom by mutableFloatStateOf(1f)
+    var zoomMin by mutableFloatStateOf(1f)
+    var zoomMax by mutableFloatStateOf(1f)
+    var evSupported by mutableStateOf(false)
+    var evIdx by mutableIntStateOf(0)
+    var evMin by mutableIntStateOf(0)
+    var evMax by mutableIntStateOf(0)
+    var evStep by mutableFloatStateOf(0.33f)
+    var hasFlash by mutableStateOf(false)
+    var torch by mutableStateOf(false)
+    var manualSensor by mutableStateOf(false)
+    var isoMin by mutableIntStateOf(100)
+    var isoMax by mutableIntStateOf(1600)
+    var minFocus by mutableFloatStateOf(0f)
+    var fpsActual by mutableIntStateOf(30)
+    var qualityLabel by mutableStateOf("")
+    var effectOn by mutableStateOf(true)
+
+    private var provider: ProcessCameraProvider? = null
+    private var camera: Camera? = null
+    private var preview: Preview? = null
+    private var videoCapture: VideoCapture<Recorder>? = null
+    private var recording: Recording? = null
+    private var fpsRanges: List<Range<Int>> = emptyList()
+    private var expRange: Range<Long>? = null
+    private var evAcc = 0f
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            val r = rotation()
+            videoCapture?.targetRotation = r
+            preview?.targetRotation = r
+        }
+    }
+
+    init {
+        (act.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+    }
+
+    fun post(msg: String) { message = msg; msgId++ }
+
+    @Suppress("DEPRECATION")
+    private fun rotation(): Int = act.windowManager.defaultDisplay?.rotation ?: Surface.ROTATION_90
+
+    fun bind(pv: PreviewView, s: Settings) {
+        if (isRecording) return
+        val f = ProcessCameraProvider.getInstance(act)
+        f.addListener({
+            try { provider = f.get(); rebind(pv, s) } catch (e: Exception) { Log.e(TAG, "provider", e); post("No se pudo abrir la cámara") }
+        }, ContextCompat.getMainExecutor(act))
+    }
+
+    private fun rebind(pv: PreviewView, s: Settings) {
+        val prov = provider ?: return
+        ready = false
+        prov.unbindAll()
+        val rot = rotation()
+        val pre = Preview.Builder()
+            .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build())
+            .setTargetRotation(rot)
+            .build()
+        pre.setSurfaceProvider(pv.surfaceProvider)
+        val qs = if (s.res == "4k") QualitySelector.from(Quality.UHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD))
+        else QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.HD))
+        val rec = Recorder.Builder().setQualitySelector(qs).build()
+        val vc = VideoCapture.Builder(rec).setTargetRotation(rot).build()
+        val sel = if (s.front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        val cam: Camera = try {
+            effectOn = true
+            prov.bindToLifecycle(act, sel, UseCaseGroup.Builder().addUseCase(pre).addUseCase(vc).addEffect(effect).build())
+        } catch (e: Exception) {
+            Log.e(TAG, "bind with effect", e)
+            try {
+                prov.unbindAll()
+                effectOn = false
+                post("Esta cámara no permite looks en vivo; graba sin color")
+                prov.bindToLifecycle(act, sel, UseCaseGroup.Builder().addUseCase(pre).addUseCase(vc).build())
+            } catch (e2: Exception) {
+                Log.e(TAG, "bind", e2); post("No se pudo abrir la cámara"); return
+            }
+        }
+        camera = cam; preview = pre; videoCapture = vc
+        readCaps(cam, s)
+        applyOptions(s)
+        ready = true
+    }
+
+    private fun readCaps(cam: Camera, s: Settings) {
+        val info = cam.cameraInfo
+        val zs = info.zoomState.value
+        zoomMin = zs?.minZoomRatio ?: 1f
+        zoomMax = zs?.maxZoomRatio ?: 1f
+        zoom = zs?.zoomRatio ?: 1f
+        val es = info.exposureState
+        evSupported = es.isExposureCompensationSupported
+        evMin = es.exposureCompensationRange.lower
+        evMax = es.exposureCompensationRange.upper
+        evStep = es.exposureCompensationStep.toFloat()
+        evIdx = es.exposureCompensationIndex
+        evAcc = evIdx.toFloat()
+        hasFlash = info.hasFlashUnit()
+        torch = false
+        val c2 = Camera2CameraInfo.from(info)
+        val caps = c2.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+        manualSensor = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+        val iso = c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        isoMin = iso?.lower ?: 100
+        isoMax = iso?.upper ?: 1600
+        expRange = c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        fpsRanges = c2.getCameraCharacteristic(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.toList() ?: emptyList()
+        minFocus = if (manualSensor) (c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) else 0f
+        qualityLabel = try {
+            val sup = Recorder.getVideoCapabilities(info).getSupportedQualities(DynamicRange.SDR)
+            if (s.res == "4k" && sup.contains(Quality.UHD)) "4K" else if (sup.contains(Quality.FHD)) "1080p" else "720p"
+        } catch (e: Exception) { if (s.res == "4k") "4K" else "1080p" }
+    }
+
+    fun applyOptions(s: Settings) {
+        val cam = camera ?: return
+        val b = CaptureRequestOptions.Builder()
+        val fr = fpsRanges.firstOrNull { it.lower == s.fps && it.upper == s.fps }
+            ?: fpsRanges.filter { it.upper == s.fps }.maxByOrNull { it.lower }
+            ?: fpsRanges.filter { it.lower == it.upper }.minByOrNull { abs(it.upper - s.fps) }
+        if (fr != null) b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fr)
+        fpsActual = fr?.upper ?: 30
+        val er = expRange
+        if (s.shutter180 && manualSensor && er != null) {
+            val et = (1_000_000_000L / (2L * fpsActual)).coerceIn(er.lower, er.upper)
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, et)
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, s.iso.coerceIn(isoMin, isoMax))
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, 1_000_000_000L / fpsActual)
+        }
+        if (s.manualFocus && minFocus > 0f) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, s.focus * minFocus)
+        }
+        try { Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build()) } catch (e: Exception) { Log.e(TAG, "options", e) }
+    }
+
+    fun focus(pv: PreviewView, x: Float, y: Float, lock: Boolean) {
+        val cam = camera ?: return
+        val pt = pv.meteringPointFactory.createPoint(x, y)
+        val b = FocusMeteringAction.Builder(pt, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+        if (lock) b.disableAutoCancel() else b.setAutoCancelDuration(4, TimeUnit.SECONDS)
+        cam.cameraControl.startFocusAndMetering(b.build())
+    }
+
+    fun resetAuto() {
+        camera?.cameraControl?.cancelFocusAndMetering()
+        setEvIdx(0)
+        post("Enfoque y exposición automáticos")
+    }
+
+    fun zoomBy(f: Float) = setZoom(zoom * f)
+
+    fun setZoom(z: Float) {
+        val v = z.coerceIn(zoomMin, maxOf(zoomMin, zoomMax))
+        zoom = v
+        camera?.cameraControl?.setZoomRatio(v)
+    }
+
+    fun evBy(d: Float) {
+        if (!evSupported) return
+        evAcc = (evAcc + d).coerceIn(evMin.toFloat(), evMax.toFloat())
+        val i = evAcc.roundToInt()
+        if (i != evIdx) { evIdx = i; camera?.cameraControl?.setExposureCompensationIndex(i) }
+    }
+
+    fun setEvIdx(i: Int) {
+        if (!evSupported) return
+        evIdx = i.coerceIn(evMin, evMax)
+        evAcc = evIdx.toFloat()
+        camera?.cameraControl?.setExposureCompensationIndex(evIdx)
+    }
+
+    fun setTorchOn(on: Boolean) { torch = on; camera?.cameraControl?.enableTorch(on) }
+
+    fun toggleRecording() { if (isRecording) stopRecording() else startRecording() }
+
+    @SuppressLint("MissingPermission")
+    fun startRecording() {
+        val vc = videoCapture ?: return
+        if (recording != null) return
+        val name = "Rodaje_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val cv = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Camera")
+        }
+        val opts = MediaStoreOutputOptions.Builder(act.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(cv).build()
+        var pr = vc.output.prepareRecording(act, opts)
+        if (ContextCompat.checkSelfPermission(act, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) pr = pr.withAudioEnabled()
+        recording = pr.start(ContextCompat.getMainExecutor(act)) { ev ->
+            when (ev) {
+                is VideoRecordEvent.Start -> { isRecording = true; recNanos = 0L }
+                is VideoRecordEvent.Status -> recNanos = ev.recordingStats.recordedDurationNanos
+                is VideoRecordEvent.Finalize -> {
+                    isRecording = false
+                    recording = null
+                    val uri = ev.outputResults.outputUri
+                    if (uri != Uri.EMPTY) { lastUri = uri; post("Toma guardada en el álbum Cámara") }
+                    else post("No se pudo guardar la toma (error ${ev.error})")
+                    recNanos = 0L
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun stopRecording() { recording?.stop() }
+
+    fun release() {
+        try { (act.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(displayListener) } catch (_: Exception) {}
+        recording?.stop()
+        processor.release()
+    }
+
+    companion object { private const val TAG = "Rodaje" }
+}

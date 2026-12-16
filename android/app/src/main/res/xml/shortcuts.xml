@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/widget_rec"
+        android:shortcutId="rec"
+        android:shortcutLongLabel="@string/sc_rec_long"
+        android:shortcutShortLabel="@string/sc_rec">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="cl.kintun.rodaje.MainActivity"
+            android:targetPackage="cl.kintun.rodaje">
+            <extra android:name="rodaje.action" android:value="rec" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/sc_cine"
+        android:shortcutId="cine"
+        android:shortcutLongLabel="@string/sc_cine_long"
+        android:shortcutShortLabel="@string/sc_cine">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="cl.kintun.rodaje.MainActivity"
+            android:targetPackage="cl.kintun.rodaje">
+            <extra android:name="rodaje.action" android:value="cine" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/sc_looks"
+        android:shortcutId="looks"
+        android:shortcutLongLabel="@string/sc_looks_long"
+        android:shortcutShortLabel="@string/sc_looks">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="cl.kintun.rodaje.MainActivity"
+            android:targetPackage="cl.kintun.rodaje">
+            <extra android:name="rodaje.action" android:value="looks" />
+        </intent>
+    </shortcut>
+</shortcuts>

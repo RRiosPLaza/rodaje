@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Rodaje</string>
+    <string name="w_rec">Grabar</string>
+    <string name="w_sub">Kodak 2383 · 2.39:1</string>
+    <string name="w_looks">Looks</string>
+    <string name="w_desc">Graba en cine con un toque</string>
+    <string name="sc_rec">Grabar</string>
+    <string name="sc_rec_long">Grabar ahora</string>
+    <string name="sc_looks">Looks</string>
+    <string name="sc_looks_long">Elegir look</string>
+    <string name="sc_cine">Cine 2.39</string>
+    <string name="sc_cine_long">Grabar cine 2.39:1</string>
+</resources>
