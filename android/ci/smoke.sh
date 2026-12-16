@@ -7,6 +7,7 @@ P=cl.kintun.rodaje
 adb install -r app-release.apk > out/install.txt 2>&1
 adb shell pm grant $P android.permission.CAMERA
 adb shell pm grant $P android.permission.RECORD_AUDIO
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 PW=${SIZE%x*}; PH=${SIZE#*x}
@@ -19,7 +20,7 @@ adb exec-out screencap -p > out/1_vertical.png
 adb shell am start -n $P/.MainActivity --es rodaje.action looks
 sleep 6
 adb exec-out screencap -p > out/2_looks_vertical.png
-adb shell input tap $(( PW / 2 )) $(( PH / 4 ))
+adb shell input keyevent KEYCODE_BACK
 sleep 2
 adb shell am start -n $P/.MainActivity --es rodaje.action rec
 sleep 15
@@ -28,13 +29,18 @@ adb shell input tap $(( PW / 2 )) $(( PH - $(dp 63) ))
 sleep 12
 adb exec-out screencap -p > out/4_guardado_vertical.png
 
+adb shell am start -n $P/.MainActivity --es rodaje.action formato
+sleep 4
+adb exec-out screencap -p > out/4b_formato_vertical.png
+adb shell input keyevent KEYCODE_BACK
+sleep 2
 adb emu rotate
 sleep 8
 adb exec-out screencap -p > out/5_horizontal.png
 adb shell am start -n $P/.MainActivity --es rodaje.action rec
 sleep 15
 adb exec-out screencap -p > out/6_grabando_horizontal.png
-adb shell input tap $(( PH - $(dp 47) )) $(( PW / 2 + $(dp 8) ))
+adb shell am start -n $P/.MainActivity --es rodaje.action stop
 sleep 12
 adb exec-out screencap -p > out/7_guardado_horizontal.png
 

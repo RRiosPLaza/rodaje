@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -201,6 +202,7 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
     LaunchedEffect(Unit) { if (!granted) launcher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }
 
     val panel = remember { mutableStateOf<String?>(null) }
+    var settingsTab by remember { mutableStateOf("img") }
     val af = remember { mutableStateOf<Af?>(null) }
     var zoomShown by remember { mutableLongStateOf(0L) }
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -221,6 +223,8 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
             null -> {}
             "looks" -> { panel.value = "looks"; pending.value = null }
             "cine" -> { s.aspect = "2.39"; pending.value = null }
+            "formato" -> { settingsTab = "fmt"; panel.value = "ajustes"; pending.value = null }
+            "stop" -> { if (engine.isRecording) engine.stopRecording(); pending.value = null }
             "rec" -> if (engine.ready) { delay(700); if (!engine.isRecording) engine.startRecording(); pending.value = null }
             else -> pending.value = null
         }
@@ -270,9 +274,10 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
         }
         Hud(engine, s, effAspect, portrait, Modifier.align(if (portrait) Alignment.TopCenter else Alignment.TopStart))
         Rail(engine, s, panel, portrait, Modifier.align(if (portrait) Alignment.BottomCenter else Alignment.CenterEnd))
+        BackHandler(enabled = panel.value != null) { panel.value = null }
         when (panel.value) {
             "looks" -> SidePanel("Looks", portrait, { panel.value = null }) { LooksList(s) }
-            "ajustes" -> SidePanel("Ajustes", portrait, { panel.value = null }) { SettingsBody(engine, s, portrait) }
+            "ajustes" -> SidePanel("Ajustes", portrait, { panel.value = null }) { SettingsBody(engine, s, portrait, settingsTab) }
         }
         ToastView(engine, portrait, Modifier.align(Alignment.TopCenter))
         if (update != null && !engine.isRecording && panel.value == null) {
@@ -539,8 +544,8 @@ fun LookRow(l: Look, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun SettingsBody(engine: CameraEngine, s: Settings, portrait: Boolean) {
-    var tab by remember { mutableStateOf("img") }
+fun SettingsBody(engine: CameraEngine, s: Settings, portrait: Boolean, startTab: String = "img") {
+    var tab by remember { mutableStateOf(startTab) }
     Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((k, t) in listOf("img" to "Imagen", "fmt" to "Formato")) {
             Text(
