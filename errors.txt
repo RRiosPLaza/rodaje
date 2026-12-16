@@ -1,0 +1,21 @@
+58:e: file:///home/runner/work/rodaje/rodaje/android/app/src/main/java/cl/kintun/rodaje/CameraEngine.kt:97:5 Platform declaration clash: The following declarations have the same JVM signature (setZoom(F)V):
+59-    fun `<set-zoom>`(`<set-?>`: Float): Unit defined in cl.kintun.rodaje.CameraEngine
+60-    fun setZoom(z: Float): Unit defined in cl.kintun.rodaje.CameraEngine
+61:e: file:///home/runner/work/rodaje/rodaje/android/app/src/main/java/cl/kintun/rodaje/CameraEngine.kt:101:5 Platform declaration clash: The following declarations have the same JVM signature (setEvIdx(I)V):
+62-    fun `<set-evIdx>`(`<set-?>`: Int): Unit defined in cl.kintun.rodaje.CameraEngine
+63-    fun setEvIdx(i: Int): Unit defined in cl.kintun.rodaje.CameraEngine
+64:e: file:///home/runner/work/rodaje/rodaje/android/app/src/main/java/cl/kintun/rodaje/CameraEngine.kt:255:5 Platform declaration clash: The following declarations have the same JVM signature (setZoom(F)V):
+65-    fun `<set-zoom>`(`<set-?>`: Float): Unit defined in cl.kintun.rodaje.CameraEngine
+66-    fun setZoom(z: Float): Unit defined in cl.kintun.rodaje.CameraEngine
+67:e: file:///home/runner/work/rodaje/rodaje/android/app/src/main/java/cl/kintun/rodaje/CameraEngine.kt:268:5 Platform declaration clash: The following declarations have the same JVM signature (setEvIdx(I)V):
+68-    fun `<set-evIdx>`(`<set-?>`: Int): Unit defined in cl.kintun.rodaje.CameraEngine
+69-    fun setEvIdx(i: Int): Unit defined in cl.kintun.rodaje.CameraEngine
+70-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797452483576.json
+71-
+72:FAILURE: Build failed with an exception.
+73-
+74:* What went wrong:
+75-Execution failed for task ':app:compileReleaseKotlin'.
+76-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+77-   > Compilation error. See log for more details
+78-
