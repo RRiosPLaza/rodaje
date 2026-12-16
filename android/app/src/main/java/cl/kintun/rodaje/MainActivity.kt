@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
@@ -71,6 +72,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -123,6 +125,7 @@ class MainActivity : ComponentActivity() {
         }
         settings = Settings(this)
         engine = CameraEngine(this)
+        engine.setOrientationLock(settings.orientLock)
         pending.value = intent?.getStringExtra(EXTRA)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Lav)) { RodajeScreen(engine, settings, pending) }
@@ -174,8 +177,7 @@ fun timecode(nanos: Long, fps: Int): String {
 }
 
 /** Where the picture really is on screen: the 16:9 stream fitted, then the chosen aspect inside it. */
-fun visibleRect(w: Float, h: Float, a: Float): FloatArray {
-    val fr = 16f / 9f
+fun visibleRect(w: Float, h: Float, a: Float, fr: Float = 16f / 9f): FloatArray {
     val fw: Float
     val fh: Float
     if (w / h > fr) { fh = h; fw = h * fr } else { fw = w; fh = w / fr }
@@ -201,10 +203,12 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
     val panel = remember { mutableStateOf<String?>(null) }
     val af = remember { mutableStateOf<Af?>(null) }
     var zoomShown by remember { mutableLongStateOf(0L) }
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val effAspect = if (portrait) s.aspectV else s.aspect
     val pv = remember { PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FIT_CENTER; implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
 
-    LaunchedEffect(s.look, s.mix, s.grain, s.hal, s.vig, s.aspect, s.temp, s.tint) {
-        engine.processor.params = LookProcessor.Params(Looks.byId(s.look), s.mix, s.grain, s.hal, s.vig, Looks.aspectOf(s.aspect), s.wbGains())
+    LaunchedEffect(s.look, s.mix, s.grain, s.hal, s.vig, effAspect, s.temp, s.tint) {
+        engine.processor.params = LookProcessor.Params(Looks.byId(s.look), s.mix, s.grain, s.hal, s.vig, Looks.aspectOf(effAspect), s.wbGains())
         s.save()
         RodajeWidget.refresh(ctx)
     }
@@ -253,7 +257,7 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
                         }
                     },
             ) {
-                if (s.guides) Guides(Looks.aspectOf(s.aspect))
+                if (s.guides) Guides(Looks.aspectOf(effAspect), portrait)
                 af.value?.let { AfBox(it, engine) }
                 ZoomPill(engine, zoomShown)
             }
@@ -264,14 +268,16 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
                 Chip("Dar permisos", null, true) { launcher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }
             }
         }
-        Hud(engine, s, Modifier.align(Alignment.TopStart))
-        Rail(engine, s, panel, Modifier.align(Alignment.CenterEnd))
+        Hud(engine, s, effAspect, portrait, Modifier.align(if (portrait) Alignment.TopCenter else Alignment.TopStart))
+        Rail(engine, s, panel, portrait, Modifier.align(if (portrait) Alignment.BottomCenter else Alignment.CenterEnd))
         when (panel.value) {
-            "looks" -> SidePanel("Looks", { panel.value = null }) { LooksList(s) }
-            "ajustes" -> SidePanel("Ajustes", { panel.value = null }) { SettingsBody(engine, s) }
+            "looks" -> SidePanel("Looks", portrait, { panel.value = null }) { LooksList(s) }
+            "ajustes" -> SidePanel("Ajustes", portrait, { panel.value = null }) { SettingsBody(engine, s, portrait) }
         }
-        ToastView(engine, Modifier.align(Alignment.TopCenter))
-        if (update != null && !engine.isRecording && panel.value == null) UpdateBanner({ Updater.open(ctx) }, { update = null }, Modifier.align(Alignment.BottomStart))
+        ToastView(engine, portrait, Modifier.align(Alignment.TopCenter))
+        if (update != null && !engine.isRecording && panel.value == null) {
+            UpdateBanner({ Updater.open(ctx) }, { update = null }, if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp) else Modifier.align(Alignment.BottomStart))
+        }
     }
 }
 
@@ -299,9 +305,9 @@ fun UpdateBanner(onUpdate: () -> Unit, onClose: () -> Unit, modifier: Modifier) 
 }
 
 @Composable
-fun Guides(aspect: Float) {
+fun Guides(aspect: Float, portrait: Boolean) {
     Canvas(Modifier.fillMaxSize()) {
-        val r = visibleRect(size.width, size.height, aspect)
+        val r = visibleRect(size.width, size.height, aspect, if (portrait) 9f / 16f else 16f / 9f)
         val c = Color(0x33FFFFFF)
         for (i in 1..2) {
             val x = r[0] + r[2] * i / 3f
@@ -367,41 +373,43 @@ fun BoxScope.ZoomPill(engine: CameraEngine, shown: Long) {
 }
 
 @Composable
-fun Hud(engine: CameraEngine, s: Settings, modifier: Modifier) {
+fun Hud(engine: CameraEngine, s: Settings, aspect: String, portrait: Boolean, modifier: Modifier) {
     val blink = rememberInfiniteTransition(label = "rec").animateFloat(1f, 0.25f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "dot")
     val tnum = TextStyle(fontFeatureSettings = "tnum")
-    Row(
-        modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp)
-            .clip(RoundedCornerShape(50)).background(Glass).border(1.dp, Line, RoundedCornerShape(50))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    val wbText = (CameraEngine.WB_HUD[s.wb] ?: "AWB") + if (s.wb == "auto" && s.wbLock) " fijo" else ""
+    val items = buildList {
+        add("${engine.fpsActual}p · 180°")
+        add(Looks.aspectLabel(aspect))
+        if (engine.qualityLabel.isNotEmpty()) add(engine.qualityLabel)
+        if (engine.lensMm > 0f) add("${(engine.lensMm * engine.zoom).roundToInt()} mm")
+    }
+    val box = modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp)
+        .clip(RoundedCornerShape(if (portrait) 22.dp else 40.dp)).background(Glass).border(1.dp, Line, RoundedCornerShape(if (portrait) 22.dp else 40.dp))
+        .padding(horizontal = 16.dp, vertical = 8.dp)
+    val main: @Composable () -> Unit = {
         Box(Modifier.size(10.dp).alpha(if (engine.isRecording) blink.value else 1f).clip(CircleShape).background(if (engine.isRecording) RecRed else Color(0x52FFFFFF)))
         Text(timecode(engine.recNanos, engine.fpsActual), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, style = tnum)
         Text(if (engine.isRecording) "REC" else "STBY", color = if (engine.isRecording) RecRed else Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text("${engine.fpsActual}p · 180°", color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
-        Text(Looks.aspectLabel(s.aspect), color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text(
-            (CameraEngine.WB_HUD[s.wb] ?: "AWB") + if (s.wb == "auto" && s.wbLock) " fijo" else "",
-            color = if (s.wbLock) Amber else Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        )
-        if (engine.lensMm > 0f) Text("${(engine.lensMm * engine.zoom).roundToInt()} mm", color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
-        if (engine.qualityLabel.isNotEmpty()) Text(engine.qualityLabel, color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text(Looks.byId(s.look).name, color = Lav, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+    if (portrait) {
+        Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { main() }
+            Text((items + wbText + Looks.byId(s.look).name).joinToString("  ·  "), color = Mute, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = tnum)
+        }
+    } else {
+        Row(box, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            main()
+            for (t in items) Text(t, color = Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = tnum)
+            Text(wbText, color = if (s.wbLock) Amber else Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(Looks.byId(s.look).name, color = Lav, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
 @Composable
-fun Rail(engine: CameraEngine, s: Settings, panel: MutableState<String?>, modifier: Modifier) {
+fun Rail(engine: CameraEngine, s: Settings, panel: MutableState<String?>, portrait: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
-    Column(
-        modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(end = 12.dp)
-            .clip(RoundedCornerShape(40.dp)).background(Glass).border(1.dp, Line, RoundedCornerShape(40.dp))
-            .padding(vertical = 8.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
+    val content: @Composable () -> Unit = {
         val look = Looks.byId(s.look)
         RailButton("Look", onClick = { panel.value = if (panel.value == "looks") null else "looks" }) {
             val pal = Looks.profile(look).palette
@@ -423,7 +431,7 @@ fun Rail(engine: CameraEngine, s: Settings, panel: MutableState<String?>, modifi
             }
         }
         Box(
-            Modifier.padding(vertical = 4.dp).size(74.dp).clip(CircleShape).border(3.dp, Color(0xEBFFFFFF), CircleShape)
+            Modifier.padding(4.dp).size(74.dp).clip(CircleShape).border(3.dp, Color(0xEBFFFFFF), CircleShape)
                 .background(Color(0x40000000)).clickable { engine.toggleRecording() },
             contentAlignment = Alignment.Center,
         ) {
@@ -448,6 +456,14 @@ fun Rail(engine: CameraEngine, s: Settings, panel: MutableState<String?>, modifi
             }
         }
     }
+    val base = modifier.windowInsetsPadding(WindowInsets.displayCutout)
+        .padding(if (portrait) PaddingValues(bottom = 16.dp) else PaddingValues(end = 12.dp))
+        .clip(RoundedCornerShape(40.dp)).background(Glass).border(1.dp, Line, RoundedCornerShape(40.dp))
+    if (portrait) {
+        Row(base.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    } else {
+        Column(base.padding(vertical = 8.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    }
 }
 
 @Composable
@@ -462,10 +478,13 @@ fun RailButton(label: String, enabled: Boolean = true, onClick: () -> Unit, icon
 }
 
 @Composable
-fun BoxScope.SidePanel(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun BoxScope.SidePanel(title: String, portrait: Boolean, onClose: () -> Unit, content: @Composable () -> Unit) {
+    val place = if (portrait) Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout)
+        .padding(start = 10.dp, end = 10.dp, bottom = 112.dp).fillMaxWidth().fillMaxHeight(0.58f)
+    else Modifier.align(Alignment.CenterEnd).windowInsetsPadding(WindowInsets.displayCutout)
+        .padding(end = 96.dp, top = 12.dp, bottom = 12.dp).fillMaxHeight().width(380.dp)
     Column(
-        Modifier.align(Alignment.CenterEnd).windowInsetsPadding(WindowInsets.displayCutout)
-            .padding(end = 96.dp, top = 12.dp, bottom = 12.dp).fillMaxHeight().width(380.dp)
+        place
             .clip(RoundedCornerShape(26.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(26.dp))
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
@@ -520,7 +539,7 @@ fun LookRow(l: Look, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun SettingsBody(engine: CameraEngine, s: Settings) {
+fun SettingsBody(engine: CameraEngine, s: Settings, portrait: Boolean) {
     var tab by remember { mutableStateOf("img") }
     Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((k, t) in listOf("img" to "Imagen", "fmt" to "Formato")) {
@@ -531,7 +550,7 @@ fun SettingsBody(engine: CameraEngine, s: Settings) {
         }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
-        if (tab == "img") ImageTab(engine, s) else FormatTab(engine, s)
+        if (tab == "img") ImageTab(engine, s) else FormatTab(engine, s, portrait)
     }
 }
 
@@ -592,9 +611,19 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FormatTab(engine: CameraEngine, s: Settings) {
-    Label("Aspecto")
+fun FormatTab(engine: CameraEngine, s: Settings, portrait: Boolean) {
+    Label("Orientación")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip("Automática", "Vertical o horizontal según el teléfono", !s.orientLock, enabled = !engine.isRecording) { s.orientLock = false; engine.setOrientationLock(false) }
+        Chip("Siempre horizontal", "Aunque el teléfono esté vertical", s.orientLock, enabled = !engine.isRecording) { s.orientLock = true; engine.setOrientationLock(true) }
+    }
+    if (portrait) {
+        Label("Aspecto vertical")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("9:16", "Completo · Reels y TikTok", s.aspectV == "9:16") { s.aspectV = "9:16" }
+            Chip("4:5", "Feed de Instagram", s.aspectV == "4:5") { s.aspectV = "4:5" }
+        }
+    } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
         for ((k, t, sub) in listOf(Triple("2.39", "2.39:1", "Anamórfico"), Triple("1.85", "1.85:1", "Cine"), Triple("1.66", "1.66:1", "Europeo"), Triple("16:9", "16:9", "HD"), Triple("1.37", "1.37:1", "Académico"))) {
             Chip(t, sub, s.aspect == k, enabled = true) { s.aspect = k }
         }
@@ -609,7 +638,7 @@ fun FormatTab(engine: CameraEngine, s: Settings) {
         Chip("4K", "Máxima calidad", s.res == "4k", enabled = !engine.isRecording) { s.res = "4k" }
         Chip("1080p", "Más liviano", s.res == "1080", enabled = !engine.isRecording) { s.res = "1080" }
     }
-    Fine("Graba MP4 con sonido directo en el álbum Cámara de tu galería${if (engine.qualityLabel.isNotEmpty()) " · " + engine.qualityLabel else ""}. En formatos más anchos que 16:9 las barras negras quedan dentro del video.")
+    Fine("Graba MP4 con sonido directo en el álbum Cámara de tu galería${if (engine.qualityLabel.isNotEmpty()) " · " + engine.qualityLabel else ""}. En vertical graba en 9:16 con todo el sensor. En 4:5 y en los formatos de cine, las barras negras quedan dentro del video. La orientación se fija al apretar REC.")
     if (!engine.effectOn) Fine("Esta cámara no permite aplicar looks en vivo; graba con el color del teléfono.")
     Label("Versión")
     val ctx = LocalContext.current
@@ -662,13 +691,13 @@ fun Chip(title: String, sub: String?, on: Boolean, enabled: Boolean = true, onCl
 }
 
 @Composable
-fun ToastView(engine: CameraEngine, modifier: Modifier) {
+fun ToastView(engine: CameraEngine, portrait: Boolean, modifier: Modifier) {
     val m = engine.message
     LaunchedEffect(engine.msgId) { if (engine.message != null) { delay(2600); engine.message = null } }
     if (m != null) {
         Text(
             m, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            modifier = modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(top = 64.dp)
+            modifier = modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(top = if (portrait) 96.dp else 64.dp)
                 .clip(RoundedCornerShape(16.dp)).background(Glass).border(1.dp, Line, RoundedCornerShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         )

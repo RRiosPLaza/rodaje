@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
@@ -67,6 +68,8 @@ class Settings(ctx: Context) {
     var hal by mutableFloatStateOf(p.getFloat("hal", 0.28f))
     var vig by mutableFloatStateOf(p.getFloat("vig", 0.3f))
     var aspect by mutableStateOf(p.getString("aspect", "2.39") ?: "2.39")
+    var aspectV by mutableStateOf(p.getString("aspectV", "9:16") ?: "9:16")
+    var orientLock by mutableStateOf(p.getBoolean("orientLock", false))
     var fps by mutableIntStateOf(p.getInt("fps", 24))
     var res by mutableStateOf(p.getString("res", "4k") ?: "4k")
     var guides by mutableStateOf(p.getBoolean("guides", true))
@@ -91,7 +94,7 @@ class Settings(ctx: Context) {
     fun save() {
         p.edit().putString("look", look).putFloat("mix", mix).putFloat("grain", grain).putFloat("hal", hal).putFloat("vig", vig)
             .putString("aspect", aspect).putInt("fps", fps).putString("res", res).putBoolean("guides", guides)
-            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).putString("lens", lens).putString("wb", wb).putFloat("temp", temp).putFloat("tint", tint).apply()
+            .putBoolean("front", front).putInt("iso", iso).putBoolean("stab", stab).putString("lens", lens).putString("aspectV", aspectV).putBoolean("orientLock", orientLock).putString("wb", wb).putFloat("temp", temp).putFloat("tint", tint).apply()
     }
 }
 
@@ -151,6 +154,9 @@ class CameraEngine(private val act: ComponentActivity) {
     private var expRange: Range<Long>? = null
     private var evAcc = 0f
     private var eisMode: Int? = null
+    private var sensorDeg = 90
+    private var isFront = false
+    private var orientLocked = false
     private var oisOn = false
 
     private val displayListener = object : DisplayManager.DisplayListener {
@@ -158,8 +164,9 @@ class CameraEngine(private val act: ComponentActivity) {
         override fun onDisplayRemoved(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {
             val r = rotation()
-            videoCapture?.targetRotation = r
+            if (!isRecording) videoCapture?.targetRotation = r
             preview?.targetRotation = r
+            updateRelRot()
         }
     }
 
@@ -168,6 +175,24 @@ class CameraEngine(private val act: ComponentActivity) {
     }
 
     fun post(msg: String) { message = msg; msgId++ }
+
+    private fun displayDeg(): Int = when (rotation()) {
+        Surface.ROTATION_90 -> 90
+        Surface.ROTATION_180 -> 180
+        Surface.ROTATION_270 -> 270
+        else -> 0
+    }
+
+    private fun updateRelRot() {
+        val d = displayDeg()
+        processor.relRot = if (isFront) (sensorDeg + d) % 360 else (sensorDeg - d + 360) % 360
+    }
+
+    /** Free rotation, or always landscape. While recording the orientation stays as it was when REC was pressed. */
+    fun setOrientationLock(lock: Boolean) {
+        orientLocked = lock
+        if (!isRecording) act.requestedOrientation = if (lock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
 
     @Suppress("DEPRECATION")
     private fun rotation(): Int = act.windowManager.defaultDisplay?.rotation ?: Surface.ROTATION_90
@@ -218,6 +243,9 @@ class CameraEngine(private val act: ComponentActivity) {
         camera = cam; preview = pre; videoCapture = vc
         lensId = try { Camera2CameraInfo.from(cam.cameraInfo).cameraId } catch (e: Exception) { "" }
         lensMm = eqFocal(cam.cameraInfo)
+        sensorDeg = try { Camera2CameraInfo.from(cam.cameraInfo).getCameraCharacteristic(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90 } catch (e: Exception) { 90 }
+        isFront = s.front
+        updateRelRot()
         readCaps(cam, s)
         if (zoomMin < 1f && zoomMax >= 1f && abs(zoom - 1f) > 0.01f) changeZoom(1f)
         applyOptions(s)
@@ -363,6 +391,8 @@ class CameraEngine(private val act: ComponentActivity) {
             put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
             put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Camera")
         }
+        vc.targetRotation = rotation()
+        act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
         val opts = MediaStoreOutputOptions.Builder(act.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(cv).build()
         var pr = vc.output.prepareRecording(act, opts)
         if (ContextCompat.checkSelfPermission(act, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) pr = pr.withAudioEnabled()
@@ -372,6 +402,7 @@ class CameraEngine(private val act: ComponentActivity) {
                 is VideoRecordEvent.Status -> recNanos = ev.recordingStats.recordedDurationNanos
                 is VideoRecordEvent.Finalize -> {
                     isRecording = false
+                    act.requestedOrientation = if (orientLocked) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     recording = null
                     val uri = ev.outputResults.outputUri
                     Log.i(TAG, "Finalize error=${ev.error} uri=$uri")

@@ -30,6 +30,9 @@ import kotlin.random.Random
 class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener {
     class Params(val look: Look, val mix: Float, val grain: Float, val hal: Float, val vig: Float, val aspect: Float, val wb: FloatArray = floatArrayOf(1f, 1f, 1f))
 
+    /** Degrees the picture in the buffer must turn to stand upright on screen (0, 90, 180 or 270). */
+    @Volatile var relRot = 0
+
     @Volatile var params = Params(Looks.byId("kodak"), 1f, 0.22f, 0.28f, 0.3f, 2.39f)
 
     private val thread = HandlerThread("RodajeGL").apply { start() }
@@ -250,12 +253,12 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
 
     /** Visible part of the frame for the chosen aspect, as half-extents in 0..1, in buffer axes. */
     private fun box(w: Int, h: Int, a: Float): FloatArray {
-        val land = w >= h
-        val r = if (land) w.toFloat() / h else h.toFloat() / w
-        val bx: Float
-        val by: Float
-        if (a >= r) { bx = 1f; by = r / a } else { bx = a / r; by = 1f }
-        return if (land) floatArrayOf(bx, by) else floatArrayOf(by, bx)
+        val swap = relRot % 180 == 90 && w >= h
+        val r = if (swap) h.toFloat() / w else w.toFloat() / h
+        val ux: Float
+        val uy: Float
+        if (a >= r) { ux = 1f; uy = r / a } else { ux = a / r; uy = 1f }
+        return if (swap) floatArrayOf(uy, ux) else floatArrayOf(ux, uy)
     }
 
     private fun draw(w: Int, h: Int, p: Params) {

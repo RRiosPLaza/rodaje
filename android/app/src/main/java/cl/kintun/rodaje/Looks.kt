@@ -184,10 +184,12 @@ object Looks {
         "1.85" -> 1.85f
         "1.66" -> 1.66f
         "1.37" -> 1.37f
+        "9:16" -> 9f / 16f
+        "4:5" -> 0.8f
         else -> 16f / 9f
     }
 
-    fun aspectLabel(a: String) = if (a == "16:9") "16:9" else "$a:1"
+    fun aspectLabel(a: String) = if (a.contains(':')) a else "$a:1"
 
     @Suppress("unused")
     private fun unusedMin(a: Float, b: Float) = min(a, b)
