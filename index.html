@@ -140,6 +140,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #sheet.open{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .25s ease-out,opacity .2s ease-out}
 @media (orientation:landscape){#sheet{left:auto;right:calc(var(--safe-r) + 88px);top:12px;bottom:12px;max-height:none;width:min(400px,50vw);transform:translateX(18px)}#sheet.open{transform:none}}
 #sheet header{display:flex;align-items:center;gap:6px;padding:10px 8px 6px 12px}
+#sheetTitle{display:none;flex:1;font-size:17px;font-stretch:90%;padding-left:6px}
+#sheet.solo .tabs{display:none}#sheet.solo #sheetTitle{display:block}
 .tabs{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{padding:8px 12px;border-radius:999px;font-size:14px;font-weight:650;font-stretch:86%;color:var(--mute);white-space:nowrap;min-height:40px}
@@ -148,14 +150,6 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .pane{display:none;padding:4px 16px 18px;overflow-y:auto;overscroll-behavior:contain}
 .pane.on{display:block}
 .lab{font-size:13px;color:var(--mute);font-weight:650;margin:14px 0 6px}
-.refwrap{position:sticky;top:0;z-index:2;margin:0 -16px;padding:4px 16px 8px;background:#141119;box-shadow:0 8px 12px -8px rgba(0,0,0,.6)}
-.ref{position:relative;margin:0 0 8px;border-radius:16px;overflow:hidden;background:#0d0b10;min-height:110px;display:grid;place-items:center}
-@media (orientation:landscape){.ref canvas{max-height:34vh}}
-.ref canvas{display:block;width:100%;height:auto;max-height:30vh;object-fit:contain}
-.ref figcaption{position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:rgba(10,8,14,.7);font-size:13px;font-weight:700;font-stretch:90%}
-#refEmpty{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--mute);font-size:14px}
-.ref.has #refEmpty{display:none}.ref:not(.has) figcaption{display:none}
-.refb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2px}
 .looks{display:grid;gap:8px;margin-top:6px}
 .lk{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;text-align:left;border-radius:16px;padding:10px;background:rgba(255,255,255,.06);border:1px solid transparent;transition:transform .15s ease-out}
 .lk:active{transform:scale(.98)}
@@ -195,30 +189,24 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <section id="sheet" class="glass" aria-label="Ajustes de cámara">
     <header>
       <div class="tabs" role="tablist">
-        <button role="tab" data-tab="look" aria-selected="true">Look</button>
-        <button role="tab" data-tab="img" aria-selected="false">Imagen</button>
+        <button role="tab" data-tab="img" aria-selected="true">Imagen</button>
         <button role="tab" data-tab="fmt" aria-selected="false">Formato</button>
         <button role="tab" data-tab="snd" aria-selected="false">Sonido</button>
-        <button role="tab" data-tab="takes" aria-selected="false">Tomas</button>
       </div>
+      <b id="sheetTitle"></b>
       <button id="close" aria-label="Cerrar ajustes"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
     <div class="pane on" data-pane="look">
-      <div class="refwrap">
-      <figure class="ref" id="ref"><canvas id="refCv" width="720" height="302" aria-label="Foto de referencia con el look"></canvas><figcaption id="refCap"></figcaption><p id="refEmpty">Toca “Foto de mi cámara” o elige una foto para ver cómo queda cada look.</p></figure>
-      <div class="refb"><button class="mini" id="refCam">Foto de mi cámara</button><button class="mini" id="refPick">Elegir de la galería</button></div>
-      </div>
-      <div id="slLook"></div>
-      <p class="fine" style="margin:4px 0 0">Paleta de cada look: sombras, medios y luces arriba; piel, cielo y verde abajo.</p>
       <div class="looks" id="looks"></div>
-      <p class="fine">Los looks de películas son interpretaciones propias de su color, no los LUT oficiales de esas producciones.</p>
+    </div>
+    <div class="pane" data-pane="img">
+      <div id="camCtl"></div>
+      <div class="lab">Look</div>
+      <div id="slLook"></div>
       <div class="chips">
         <button class="chip" id="cmp" aria-pressed="false">Comparar antes / después<small>Arrastra la línea sobre la imagen</small></button>
         <button class="chip" id="cubeBtn">Importar LUT .cube<small>Tus LUT de DaVinci o Premiere</small></button>
       </div>
-    </div>
-    <div class="pane" data-pane="img">
-      <div id="camCtl"></div>
       <div class="lab">Imagen</div>
       <div id="slImg"></div>
       <div class="chips"><button class="chip" id="guides" aria-pressed="true">Guías de tercios</button></div>
@@ -230,7 +218,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <div class="lab">Resolución</div><div class="chips" data-k="res"></div>
       <div class="lab">Calidad</div><div class="chips" data-k="q"></div>
       <p class="fine" id="codec">Graba en MP4.</p>
-      <p class="fine">Rodaje versión 6 · toque para enfocar, exposición y zoom</p>
+      <p class="fine">Rodaje versión 7 · panel de looks limpio</p>
     </div>
     <div class="pane" data-pane="snd">
       <div class="lab">Modo de sonido</div><div class="chips" data-k="audio"></div>
@@ -255,7 +243,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div id="err"><p>Tu navegador no tiene WebGL2. Abre Rodaje en Chrome actualizado.</p></div>
   <input type="file" id="pick" accept="video/*" hidden>
   <input type="file" id="cube" accept=".cube" hidden>
-  <input type="file" id="refFile" accept="image/*" hidden>
 </main>
 
 <script>
@@ -439,7 +426,7 @@ const has=(k,v)=>Array.isArray(caps[k])?caps[k].includes(v):!!caps[k];
 function setSource(src){
  if(recording)return;
  if(src==='file'){$('#pick').click();return}
- S.src='camera';fileV.pause();startCamera();connectAudio();syncUI();save();refDue=true;
+ S.src='camera';fileV.pause();startCamera();connectAudio();syncUI();save();
 }
 
 /* ---------- Audio: mic or file -> low cut -> gain -> meter + recorder ---------- */
@@ -483,7 +470,7 @@ function outSize(){const a=ASPECT[S.aspect]||16/9,ev=x=>Math.round(x/2)*2;let w,
  if(a>=1){w=Math.min(maxW,base*a);h=w/a}else{w=base;h=base/a}return[ev(w),ev(h)]}
 const bitrate=()=>{const px=view.width*view.height,hi=S.q==='max';return Math.round(Math.min(hi?80e6:40e6,(hi?24e6:12e6)*Math.max(.5,px/2073600)))};
 function lockOri(){try{screen.orientation?.lock?.((ASPECT[S.aspect]||1)>=1?'landscape':'portrait')?.catch(()=>{})}catch(e){}}
-function resizeOut(){const[w,h]=outSize();if(view.width!==w||view.height!==h){view.width=w;view.height=h;layout();refDue=true;resLabel()}}
+function resizeOut(){const[w,h]=outSize();if(view.width!==w||view.height!==h){view.width=w;view.height=h;layout();resLabel()}}
 function resLabel(){$('#hRes').textContent=view.width>=3800||view.height>=3800?'4K':Math.max(view.width,view.height)>=1900?'1080p':'720p';if($('#codec'))codecTxt()}
 function halTarget(w,h){const k=w+'x'+h;let t=halT[k];if(t)return t;
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex);texParams(gl.TEXTURE_2D);
@@ -505,30 +492,12 @@ function render(w,h,look,fx,split,still,tex=srcTex,tw=srcW,th=srcH,z=Math.max(1,
  gl.uniform1f(U.uSplit,split);gl.uniform2f(U.uRes,w,h);gl.uniform1ui(U.uFrame,frameNo>>>0);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
-let refTex=null,refW=0,refH=0,refDue=true;
-function drawRef(){
- if(!refTex)return;const a=view.width/view.height,tw=a>=1?720:Math.round(720*a),th=a>=1?Math.round(720/a):720,cv=$('#refCv');
- if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}
- render(tw,th,lookNow(),{mix:S.mix,grain:S.grain*.6,hal:S.hal,vig:S.vig},-1,true,refTex,refW,refH,1);
- cv.getContext('2d').drawImage(view,0,view.height-th,tw,th,0,0,tw,th);$('#refCap').textContent=lookNow().name;
-}
-function setRef(img,keep){
- if(!gl)return;
- const k=Math.min(1,1280/Math.max(img.videoWidth||img.naturalWidth||img.width,img.videoHeight||img.naturalHeight||img.height));
- const c=document.createElement('canvas');c.width=Math.round((img.videoWidth||img.naturalWidth||img.width)*k);c.height=Math.round((img.videoHeight||img.naturalHeight||img.height)*k);
- c.getContext('2d').drawImage(img,0,0,c.width,c.height);
- if(!refTex){refTex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,refTex);texParams(gl.TEXTURE_2D)}
- gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,refTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
- refW=c.width;refH=c.height;refDue=true;$('#ref').classList.add('has');
- if(keep)try{localStorage.setItem('rodaje.ref',c.toDataURL('image/jpeg',.85))}catch(e){}
-}
 function loop(now){
  requestAnimationFrame(loop);
  if(now-lastMeter>66){lastMeter=now;meter(now)}
  if(recording)tcEl.textContent=tc((now-recStart)/1000);
  if(!gl)return;
  const el=source();
- if(sheetOpen&&curTab==='look'&&!recording){if(!refTex&&el)setRef(el,true);if(refDue&&refTex){refDue=false;drawRef();dirty=true}}
  if(!el){gl.viewport(0,0,view.width,view.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return}
  const fresh=hasRVFC?newFrame:now-lastT>=1000/S.fps-2;
  if(!fresh&&!dirty)return;lastT=now;dirty=false;
@@ -621,7 +590,7 @@ function profile(l){
  const f=l.f||cubeFn(l),out=REFC.map(c=>f(c).map(cl)),ch=c=>Math.max(...c)-Math.min(...c);
  const con=(lum(f([.75,.75,.75]))-lum(f([.25,.25,.25])))/.5,sat=[3,4,5].reduce((a,i)=>a+ch(out[i])/ch(REFC[i]),0)/3,g=f([.5,.5,.5]),t=g[0]-g[2],gr=l.fx.grain;
  return{pal:out.map(hex),txt:[con<.92?'Contraste bajo':con<1.12?'Contraste medio':'Contraste alto',sat<.08?'Blanco y negro':sat<.8?'Saturación baja':sat<1.12?'Saturación media':'Saturación alta',
-  g[1]-(g[0]+g[2])/2>.03?'Verdoso':t>.025?'Cálido':t<-.025?'Frío':'Neutro',gr<=0?'Sin grano':gr<.2?'Grano fino':gr<.4?'Grano medio':'Grano marcado'].join(' · ')}}
+  t>.025?'Cálido':t<-.025?'Frío':g[1]-(g[0]+g[2])/2>.03?'Verdoso':'Neutro',gr<=0?'Sin grano':gr<.2?'Grano fino':gr<.4?'Grano medio':'Grano marcado'].join(' · ')}}
 function renderLooks(){let grp=-1;$('#looks').innerHTML=[...LOOKS].sort((a,b)=>(a.g||0)-(b.g||0)).map(l=>{const p=l.prof||=profile(l),gg=l.g||0,hd=gg!==grp?(grp=gg,gg===1?'<p class="lab">Inspirados en películas</p>':gg===2?'<p class="lab">Tus LUT</p>':''):'';
  return hd+`<button class="lk" data-id="${l.id}" aria-pressed="${l.id===S.look}"><span class="pal">${p.pal.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span><b>${esc(l.name)}</b><small>${p.txt}</small><small class="use">Ideal para: ${esc(l.u)}</small></span></button>`}).join('')}
 renderLooks();
@@ -630,7 +599,7 @@ function syncUI(){
  dirty=true;
  for(const s of ALLSL){const r=$('#r_'+s.k);if(!r)continue;r.value=S[s.k];r.style.setProperty('--p',((S[s.k]-s.min)/(s.max-s.min)*100)+'%');$('#o_'+s.k).textContent=s.f(+S[s.k])}
  $$('[data-k].chips').forEach(box=>{const k=box.dataset.k;box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v)===String(S[k])))});
- $$('.lk').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.look));refDue=true;
+ $$('.lk').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.look));
  $$('#srcSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===S.src));
  $('#guides').setAttribute('aria-pressed',S.guides);$('#frame').classList.toggle('off',!S.guides);
  $('#lowcut').setAttribute('aria-pressed',S.lowcut);$('#cmp').setAttribute('aria-pressed',cmpOn);
@@ -660,10 +629,7 @@ function renderCamCtl(){
  const ct=$('#cTorch');if(ct)ct.onclick=async()=>{camMan.torch=!camMan.torch;await camSet({torch:camMan.torch});renderCamCtl()};
 }
 function setLook(id){const l=byId(id);if(!l)return;S.look=id;S.grain=l.fx.grain;S.hal=l.fx.hal;S.vig=l.fx.vig;syncUI();save()}
-$('#looks').addEventListener('click',e=>{const b=e.target.closest('.lk');if(b){setLook(b.dataset.id);refDue=true}});
-$('#refCam').onclick=()=>{const el=source();if(el){setRef(el,true);toast('Foto de referencia actualizada')}else toast('La cámara aún no está lista')};
-$('#refPick').onclick=()=>$('#refFile').click();
-$('#refFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{setRef(im,true);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+$('#looks').addEventListener('click',e=>{const b=e.target.closest('.lk');if(b){setLook(b.dataset.id)}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(!k||e.target.type!=='range')return;S[k]=+e.target.value;
  if(k==='zoom')applyZoom();if(k==='gain')audioParams();syncUI();save()});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-k].chips .chip');if(!c||c.disabled)return;const k=c.closest('[data-k]').dataset.k;
@@ -685,9 +651,10 @@ $('#nRetry').onclick=()=>{$('#note').classList.remove('on');setSource('camera')}
 $('#nFile').onclick=()=>{$('#note').classList.remove('on');$('#pick').click()};
 $('#nOk').onclick=()=>$('#note').classList.remove('on');
 $('#cubeBtn').onclick=()=>$('#cube').click();
-function openSheet(tab){curTab=tab;sheetOpen=true;$('#sheet').classList.add('open');
+function openSheet(tab){curTab=tab;sheetOpen=true;const solo=tab==='look'||tab==='takes';$('#sheet').classList.add('open');$('#sheet').classList.toggle('solo',solo);
+ $('#sheetTitle').textContent=tab==='look'?'Looks':tab==='takes'?'Tomas':'';
  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));$$('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===tab));
- if(tab==='look')refDue=true;if(tab==='takes')renderTakes()}
+ if(tab==='takes')renderTakes()}
 function closeSheet(){sheetOpen=false;$('#sheet').classList.remove('open')}
 function toggleSheet(tab){sheetOpen&&curTab===tab?closeSheet():openSheet(tab)}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key===' '&&e.target===document.body){e.preventDefault();$('#rec').click()}});
@@ -768,14 +735,14 @@ function moveSplit(e){const f=$('#frame').getBoundingClientRect();splitX=cl((e.c
 $('#pick').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;wake();
  if(!f.type.startsWith('video/')){toast('Elige un video');return}
  if(fileV.src)URL.revokeObjectURL(fileV.src);fileV.src=URL.createObjectURL(f);fileV.loop=true;fileV.play().catch(()=>{});
- stopCam();S.src='file';connectAudio();syncUI();renderCamCtl();refDue=true;
+ stopCam();S.src='file';connectAudio();syncUI();renderCamCtl();
  toast('Toca grabar para exportar el clip con el look')};
 
 $('#cube').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
  try{const{N,data}=parseCube(await f.text());let l=byId('custom');
   const name=f.name.replace(/\.cube$/i,'').slice(0,24)||'Mi LUT';
   if(!l){l={id:'custom',g:2,name,d:'Tu LUT importado',u:'Tu propio LUT',sw:['#ffffff','#b9a4ff'],fx:{grain:.15,hal:.15,vig:.25}};LOOKS.push(l)}
-  l.name=name;l.N=N;l.cube={N,data};l.prof=null;l.tex=lutTex(data,N,l.tex);renderLooks();setLook('custom');refDue=true;toast(`LUT “${name}” listo`);
+  l.name=name;l.N=N;l.cube={N,data};l.prof=null;l.tex=lutTex(data,N,l.tex);renderLooks();setLook('custom');toast(`LUT “${name}” listo`);
  }catch(err){toast('Ese archivo no es un LUT 3D .cube válido')}};
 function parseCube(txt){
  let N=0,lo=[0,0,0],hi=[1,1,1];const v=[];
@@ -794,7 +761,7 @@ function boot(hotS){
  S={...D,...stored,...(hotS||{})};S.src='camera';if(S.look==='custom')S.look='kodak';
  if(gl){try{glInit()}catch(e){console.error(e);$('#err').classList.add('on')}}
  audioInit();renderTakes();syncUI();layout();lockOri();renderCamCtl();
- try{const d=localStorage.getItem('rodaje.ref');if(d&&gl){const im=new Image();im.onload=()=>setRef(im,false);im.src=d}}catch(e){}
+ try{localStorage.removeItem('rodaje.ref')}catch(e){}
  if(S.src==='camera')startCamera();
  requestAnimationFrame(loop);
  if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude){const sw=navigator.serviceWorker,had=!!sw.controller;let re=false;
