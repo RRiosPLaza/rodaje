@@ -492,9 +492,9 @@ fun ImageTab(engine: CameraEngine, s: Settings) {
     Label("Cámara")
     if (engine.evSupported) {
         val ev = engine.evIdx * engine.evStep
-        SliderRow("Exposición", engine.evIdx.toFloat(), engine.evMin.toFloat()..engine.evMax.toFloat(), (if (ev > 0) "+" else "") + "%.1f EV".format(ev)) { engine.setEvIdx(it.roundToInt()) }
+        SliderRow("Exposición", engine.evIdx.toFloat(), engine.evMin.toFloat()..engine.evMax.toFloat(), (if (ev > 0) "+" else "") + "%.1f EV".format(ev)) { engine.changeEv(it.roundToInt()) }
     }
-    if (engine.zoomMax > engine.zoomMin) SliderRow("Zoom", engine.zoom, engine.zoomMin..engine.zoomMax, "%.1f×".format(engine.zoom)) { engine.setZoom(it) }
+    if (engine.zoomMax > engine.zoomMin) SliderRow("Zoom", engine.zoom, engine.zoomMin..engine.zoomMax, "%.1f×".format(engine.zoom)) { engine.changeZoom(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
         if (engine.manualSensor) Chip("Obturación 180°", "1/${engine.fpsActual * 2} s, movimiento de cine", s.shutter180) { s.shutter180 = !s.shutter180 }
         if (engine.minFocus > 0f) Chip("Enfoque manual", "Para hacer foco a mano", s.manualFocus) { s.manualFocus = !s.manualFocus }

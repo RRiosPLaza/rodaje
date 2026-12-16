@@ -246,13 +246,13 @@ class CameraEngine(private val act: ComponentActivity) {
 
     fun resetAuto() {
         camera?.cameraControl?.cancelFocusAndMetering()
-        setEvIdx(0)
+        changeEv(0)
         post("Enfoque y exposición automáticos")
     }
 
-    fun zoomBy(f: Float) = setZoom(zoom * f)
+    fun zoomBy(f: Float) = changeZoom(zoom * f)
 
-    fun setZoom(z: Float) {
+    fun changeZoom(z: Float) {
         val v = z.coerceIn(zoomMin, maxOf(zoomMin, zoomMax))
         zoom = v
         camera?.cameraControl?.setZoomRatio(v)
@@ -265,7 +265,7 @@ class CameraEngine(private val act: ComponentActivity) {
         if (i != evIdx) { evIdx = i; camera?.cameraControl?.setExposureCompensationIndex(i) }
     }
 
-    fun setEvIdx(i: Int) {
+    fun changeEv(i: Int) {
         if (!evSupported) return
         evIdx = i.coerceIn(evMin, evMax)
         evAcc = evIdx.toFloat()
