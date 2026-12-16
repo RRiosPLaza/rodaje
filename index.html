@@ -217,8 +217,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <div class="lab">Cuadros por segundo</div><div class="chips" data-k="fps"></div>
       <div class="lab">Resolución</div><div class="chips" data-k="res"></div>
       <div class="lab">Calidad</div><div class="chips" data-k="q"></div>
+      <div class="chips" style="margin-top:14px"><button class="chip" id="autosave" aria-pressed="true">Guardar cada toma en el teléfono<small>Se guarda sola al terminar de grabar</small></button></div>
       <p class="fine" id="codec">Graba en MP4.</p>
-      <p class="fine">Rodaje versión 7 · panel de looks limpio</p>
+      <p class="fine">Rodaje versión 8 · accesos directos y guardado automático</p>
     </div>
     <div class="pane" data-pane="snd">
       <div class="lab">Modo de sonido</div><div class="chips" data-k="audio"></div>
@@ -295,7 +296,7 @@ const LOOKS=[
 const byId=id=>LOOKS.find(l=>l.id===id);
 
 /* ---------- State ---------- */
-const D={look:'kodak',mix:1,grain:.22,hal:.28,vig:.3,ev:0,temp:0,tint:0,zoom:1,aspect:'2.39',fps:24,res:'max',q:'max',audio:'natural',lowcut:true,gain:1,guides:true,src:'camera',facing:'environment'};
+const D={look:'kodak',mix:1,grain:.22,hal:.28,vig:.3,ev:0,temp:0,tint:0,zoom:1,aspect:'2.39',fps:24,res:'max',q:'max',audio:'natural',lowcut:true,gain:1,guides:true,autosave:true,src:'camera',facing:'environment'};
 let S={...D};
 const KEY='rodaje.v4';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -553,7 +554,7 @@ function addTake(blob,dur){
   info:`${lookNow().name} · ${view.width}×${view.height} · ${S.fps}p`};
  takes.unshift(t);renderTakes();
  $('#badge').textContent=takes.length;$('#badge').classList.add('on');
- toast(`Toma ${n} lista · ${tc(dur).slice(3,8)}`,'Guardar',()=>saveTake(t));
+ if(S.autosave&&!window.claude){saveTake(t,true)}else toast(`Toma ${n} lista · ${tc(dur).slice(3,8)}`,'Guardar',()=>saveTake(t));
 }
 const mb=n=>(n/1048576).toFixed(n<1048576?2:1)+' MB';
 function renderTakes(){
@@ -561,7 +562,7 @@ function renderTakes(){
  if(!takes.length){el.innerHTML='<p class="empty">Aún no hay tomas. Toca el botón rojo para grabar.</p>';return}
  const share=!!navigator.canShare;
  el.innerHTML=takes.map((t,i)=>`<div class="take"><video src="${t.url}" controls playsinline preload="metadata"></video>
-  <div><b>${t.title}</b><p>${t.info} · ${tc(t.dur).slice(3,8)} · ${mb(t.blob.size)}</p><p>${t.name}</p>
+  <div><b>${t.title}</b><p>${t.info} · ${tc(t.dur).slice(3,8)} · ${mb(t.blob.size)}${t.saved?' · guardada':''}</p><p>${t.name}</p>
   <div class="acts"><button class="mini pri" data-a="save" data-i="${i}">Guardar</button>${share?`<button class="mini" data-a="share" data-i="${i}">Compartir</button>`:''}<button class="mini" data-a="del" data-i="${i}">Borrar</button></div></div></div>`).join('');
 }
 $('#takeList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const t=takes[+b.dataset.i];if(!t)return;
@@ -570,10 +571,10 @@ $('#takeList').addEventListener('click',e=>{const b=e.target.closest('[data-a]')
  else{URL.revokeObjectURL(t.url);takes.splice(+b.dataset.i,1);renderTakes();$('#badge').textContent=takes.length;$('#badge').classList.toggle('on',takes.length>0)}});
 let dlP=null;
 const dlCap=()=>window.claude?.use?(dlP||=Promise.resolve(window.claude.use('downloads')).catch(()=>null)):Promise.resolve(null);
-async function saveTake(t){
+async function saveTake(t,auto){
  const dl=await dlCap();
  if(dl){try{await dl.save({filename:t.name,data:t.blob});toast('Guardado')}catch(e){toast(e?.code==='declined'?'Descarga cancelada':'No se pudo guardar en esta vista')}return}
- const a=document.createElement('a');a.href=t.url;a.download=t.name;document.body.appendChild(a);a.click();a.remove();toast('Guardado en Descargas');
+ const a=document.createElement('a');a.href=t.url;a.download=t.name;document.body.appendChild(a);a.click();a.remove();t.saved=true;renderTakes();toast(auto?`${t.title} guardada en tu teléfono (álbum Descargas)`:'Guardada en tu teléfono (álbum Descargas)');
 }
 
 /* ---------- UI ---------- */
@@ -601,7 +602,7 @@ function syncUI(){
  $$('[data-k].chips').forEach(box=>{const k=box.dataset.k;box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v)===String(S[k])))});
  $$('.lk').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.look));
  $$('#srcSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===S.src));
- $('#guides').setAttribute('aria-pressed',S.guides);$('#frame').classList.toggle('off',!S.guides);
+ $('#guides').setAttribute('aria-pressed',S.guides);$('#autosave').setAttribute('aria-pressed',S.autosave);$('#autosave').hidden=!!window.claude;$('#frame').classList.toggle('off',!S.guides);
  $('#lowcut').setAttribute('aria-pressed',S.lowcut);$('#cmp').setAttribute('aria-pressed',cmpOn);
  const lk=lookNow();$('#swatch').style.cssText=`--a:${lk.sw[0]};--b:${lk.sw[1]}`;
  $('#hLook').textContent=lk.name;$('#hAsp').textContent=CH.aspect.find(a=>a[0]===S.aspect)?.[1]||S.aspect;
@@ -638,6 +639,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-k].chips .
  if(k==='fps'&&camTrack)camTrack.applyConstraints({frameRate:{ideal:v}}).then(()=>setTimeout(syncUI,500)).catch(()=>{});
  if(k==='audio')getMic();syncUI();save()});
 $('#guides').onclick=()=>{S.guides=!S.guides;syncUI();save()};
+$('#autosave').onclick=()=>{S.autosave=!S.autosave;syncUI();save()};
 $('#lowcut').onclick=()=>{S.lowcut=!S.lowcut;audioParams();syncUI();save()};
 $('#cmp').onclick=()=>{cmpOn=!cmpOn;splitX=.5;syncUI();if(cmpOn)toast('Izquierda: original · Derecha: con look')};
 $('#srcSeg').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(b&&!b.disabled)setSource(b.dataset.src)});
@@ -758,12 +760,14 @@ function parseCube(txt){
 /* ---------- Boot ---------- */
 function boot(hotS){
  let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- S={...D,...stored,...(hotS||{})};S.src='camera';if(S.look==='custom')S.look='kodak';
+ S={...D,...stored,...(hotS||{})};
+ const q=new URLSearchParams(location.search),qa=q.get('aspect'),qp=q.get('panel');if(qa&&ASPECT[qa])S.aspect=qa;if(q.toString())try{history.replaceState(null,'',location.pathname)}catch(e){}S.src='camera';if(S.look==='custom')S.look='kodak';
  if(gl){try{glInit()}catch(e){console.error(e);$('#err').classList.add('on')}}
  audioInit();renderTakes();syncUI();layout();lockOri();renderCamCtl();
  try{localStorage.removeItem('rodaje.ref')}catch(e){}
  if(S.src==='camera')startCamera();
  requestAnimationFrame(loop);
+ if(qp==='looks')setTimeout(()=>openSheet('look'),300);
  if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude){const sw=navigator.serviceWorker,had=!!sw.controller;let re=false;
   sw.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
   sw.addEventListener('controllerchange',()=>{if(had&&!re&&!recording){re=true;location.reload()}})}

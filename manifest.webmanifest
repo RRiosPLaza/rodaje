@@ -13,5 +13,10 @@
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Grabar cine 2.39:1", "short_name": "Cine 2.39", "url": "./?aspect=2.39", "icons": [{"src": "sc-cine.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "Grabar vertical 9:16", "short_name": "Vertical", "url": "./?aspect=9%3A16", "icons": [{"src": "sc-vertical.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "Elegir look", "short_name": "Looks", "url": "./?panel=looks", "icons": [{"src": "sc-looks.png", "sizes": "192x192", "type": "image/png"}]}
   ]
 }
