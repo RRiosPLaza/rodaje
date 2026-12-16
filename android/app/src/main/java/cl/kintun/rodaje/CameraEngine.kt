@@ -217,6 +217,7 @@ class CameraEngine(private val act: ComponentActivity) {
         val keep = Triple(zoom, evIdx, torch)
         prov.unbindAll()
         val rot = rotation()
+        Log.i(TAG, "bind rotation=$rot")
         val pre = Preview.Builder()
             .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build())
             .setTargetRotation(rot)
