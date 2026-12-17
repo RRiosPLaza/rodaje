@@ -153,9 +153,10 @@ class CameraEngine(private val act: ComponentActivity) {
     /** True when the camera says a zoomed frame comes from the full 108 MP sensor (in-sensor zoom), false if it is a digital crop, null if it doesn't say. */
     var sensorCrop by mutableStateOf<Boolean?>(null)
     @Volatile private var lastCrop: Boolean? = null
+    @Volatile private var hiResSensor = false
     private val captureCb = object : CameraCaptureSession.CaptureCallback() {
         override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
-            if (Build.VERSION.SDK_INT < 33) return
+            if (Build.VERSION.SDK_INT < 33 || !hiResSensor) return
             val binned = result.get(CaptureResult.SENSOR_RAW_BINNING_FACTOR_USED) ?: return
             val crop = !binned
             if (crop != lastCrop) { lastCrop = crop; act.runOnUiThread { sensorCrop = crop } }
@@ -273,8 +274,13 @@ class CameraEngine(private val act: ComponentActivity) {
         lensMm = eqFocal(cam.cameraInfo)
         sensorDeg = try { Camera2CameraInfo.from(cam.cameraInfo).getCameraCharacteristic(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90 } catch (e: Exception) { 90 }
         isFront = s.front
+        hiResSensor = Build.VERSION.SDK_INT >= 31 && try {
+            Camera2CameraInfo.from(cam.cameraInfo).getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+                ?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_ULTRA_HIGH_RESOLUTION_SENSOR) == true
+        } catch (e: Exception) { false }
         updateRelRot()
         readCaps(cam, s)
+        Log.i(TAG, "lens ${lensId} ${lensMm.roundToInt()} mm zoom ${zoomMin}-${zoomMax} hiRes=$hiResSensor")
         if (sameCam) {
             if (abs(zoom - keep.first) > 0.01f) changeZoom(keep.first)
             if (evSupported && keep.second != 0) changeEv(keep.second)
