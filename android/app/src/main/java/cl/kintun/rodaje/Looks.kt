@@ -139,20 +139,19 @@ object Looks {
         },
         Look("fight", "Club de la Pelea", "Verde fluorescente, piel pálida, negros sucios", "Bares, sótanos, baños y noche urbana", 1, 0.36f, 0.06f, 0.44f) { c0 ->
             val l = lum(c0)
-            var c = FloatArray(3) { mx(c0[it], l, 0.38f) }
-            val k = f3(0.92f, 1.03f, 0.88f)
-            c = FloatArray(3) { c[it] * k[it] }
-            c = split(c, f3(-0.025f, 0.018f, 0.006f), f3(0f, 0.03f, -0.035f))
-            c = lgg(c, f3(-0.004f, 0.012f, 0.002f), f3(1f, 1.02f, 0.98f), f3(1f, 1f, 1f))
-            c = curve(c, 1.48f)
-            fade(c, 0.012f, 0.95f)
+            val k = f3(0.97f, 1f, 0.92f)
+            var c = FloatArray(3) { mx(c0[it], l, 0.5f) * k[it] }
+            c = split(c, f3(-0.018f, 0.006f, 0.012f), f3(-0.004f, 0.022f, -0.018f))
+            c = lgg(c, f3(-0.012f, -0.005f, -0.006f), f3(1f, 1f, 1f), f3(1.02f, 1.03f, 0.99f))
+            c = curve(c, 1.62f)
+            fade(c, 0.008f, 0.95f)
         },
         Look("wotw", "Guerra de los Mundos", "Bleach bypass azul acero, luces quemadas", "Caos, tormenta, ruinas y ciencia ficción", 1, 0.42f, 0.24f, 0.38f) { c0 ->
             val l = lum(c0)
             var c = FloatArray(3) { mx(c0[it], l, 0.66f) }
             c = lgg(c, f3(-0.02f, -0.015f, -0.005f), f3(1f, 1f, 1.03f), f3(1.08f, 1.1f, 1.16f))
             c = split(c, f3(-0.02f, 0f, 0.03f), f3(-0.012f, 0.004f, 0.02f))
-            c = curve(c, 1.72f)
+            c = curve(c, 1.8f)
             fade(c, 0f, 0.99f)
         },
     )
@@ -191,7 +190,7 @@ object Looks {
         val parts = listOf(
             if (con < 0.92f) "Contraste bajo" else if (con < 1.12f) "Contraste medio" else "Contraste alto",
             if (sat < 0.08f) "Blanco y negro" else if (sat < 0.8f) "Saturación baja" else if (sat < 1.12f) "Saturación media" else "Saturación alta",
-            if (t > 0.025f) "Cálido" else if (t < -0.025f) "Frío" else if (g[1] - (g[0] + g[2]) / 2f > 0.03f) "Verdoso" else "Neutro",
+            if (g[1] - (g[0] + g[2]) / 2f > 0.06f) "Verdoso" else if (t > 0.025f) "Cálido" else if (t < -0.025f) "Frío" else if (g[1] - (g[0] + g[2]) / 2f > 0.03f) "Verdoso" else "Neutro",
             if (l.grain <= 0f) "Sin grano" else if (l.grain < 0.2f) "Grano fino" else if (l.grain < 0.4f) "Grano medio" else "Grano marcado",
         )
         Profile(pal, parts.joinToString(" · "))
