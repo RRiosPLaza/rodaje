@@ -224,6 +224,7 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
             "looks" -> { panel.value = "looks"; pending.value = null }
             "cine" -> { s.aspect = "2.39"; pending.value = null }
             "formato" -> { settingsTab = "fmt"; panel.value = "ajustes"; pending.value = null }
+            "zoom1", "zoom3" -> if (engine.ready) { engine.zoomTo(if (pending.value == "zoom3") 3f else 1f); pending.value = null }
             "stop" -> { if (engine.isRecording) engine.stopRecording(); pending.value = null }
             "rec" -> if (engine.ready) { delay(700); if (!engine.isRecording) engine.startRecording(); pending.value = null }
             else -> pending.value = null
@@ -265,6 +266,11 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
                 af.value?.let { AfBox(it, engine) }
                 ZoomPill(engine, zoomShown)
             }
+            if (panel.value == null && engine.ready) {
+                ZoomPresets(engine, portrait,
+                    if (portrait) Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(bottom = 122.dp)
+                    else Modifier.align(Alignment.CenterEnd).windowInsetsPadding(WindowInsets.displayCutout).padding(end = 116.dp))
+            }
         } else {
             Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Rodaje necesita la cámara y el micrófono para grabar.", color = Ink, fontSize = 17.sp)
@@ -281,7 +287,7 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
         }
         ToastView(engine, portrait, Modifier.align(Alignment.TopCenter))
         if (update != null && !engine.isRecording && panel.value == null) {
-            UpdateBanner({ Updater.open(ctx) }, { update = null }, if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp) else Modifier.align(Alignment.BottomStart))
+            UpdateBanner({ Updater.open(ctx) }, { update = null }, if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 176.dp) else Modifier.align(Alignment.BottomStart))
         }
     }
 }
@@ -377,6 +383,37 @@ fun BoxScope.ZoomPill(engine: CameraEngine, shown: Long) {
     }
 }
 
+fun zoomLabel(z: Float): String {
+    val r = (z * 10f).roundToInt() / 10f
+    return if (abs(r - r.roundToInt()) < 0.01f) "${r.roundToInt()}×" else String.format(java.util.Locale.US, "%.1f×", r)
+}
+
+/** 0.6 · 1 · 3 buttons, like the phone's own camera. The active one shows the exact zoom. */
+@Composable
+fun ZoomPresets(engine: CameraEngine, portrait: Boolean, modifier: Modifier) {
+    val presets = engine.zoomPresets()
+    if (presets.size < 2) return
+    val scope = rememberCoroutineScope()
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val active = presets.indexOfLast { it <= engine.zoom + 0.02f }.coerceAtLeast(0)
+    val chips: @Composable () -> Unit = {
+        presets.forEachIndexed { i, p ->
+            val on = i == active
+            val label = if (on) zoomLabel(engine.zoom) else zoomLabel(p)
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(if (on) Color(0x33FFFFFF) else Color.Transparent)
+                    .clickable { job?.cancel(); job = scope.launch { engine.zoomTo(p) } },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = if (on) Amber else Ink, fontSize = if (on) 13.sp else 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+    val base = modifier.clip(RoundedCornerShape(50)).background(Glass).border(1.dp, Line, RoundedCornerShape(50)).padding(4.dp)
+    if (portrait) Row(base, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { chips() }
+    else Column(base, verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) { chips() }
+}
+
 @Composable
 fun Hud(engine: CameraEngine, s: Settings, aspect: String, portrait: Boolean, modifier: Modifier) {
     val blink = rememberInfiniteTransition(label = "rec").animateFloat(1f, 0.25f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "dot")
@@ -386,7 +423,12 @@ fun Hud(engine: CameraEngine, s: Settings, aspect: String, portrait: Boolean, mo
         add("${engine.fpsActual}p · 180°")
         add(Looks.aspectLabel(aspect))
         if (engine.qualityLabel.isNotEmpty()) add(engine.qualityLabel)
-        if (engine.lensMm > 0f) add("${(engine.lensMm * engine.zoom).roundToInt()} mm")
+        if (engine.lensMm > 0f) add("${(engine.lensMm * engine.zoom).roundToInt()} mm" + when {
+            engine.zoom < 1.9f -> ""
+            engine.sensorCrop == true -> " · sensor"
+            engine.sensorCrop == false -> " · digital"
+            else -> ""
+        })
     }
     val box = modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp)
         .clip(RoundedCornerShape(if (portrait) 22.dp else 40.dp)).background(Glass).border(1.dp, Line, RoundedCornerShape(if (portrait) 22.dp else 40.dp))

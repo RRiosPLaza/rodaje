@@ -22,6 +22,10 @@ sleep 6
 adb exec-out screencap -p > out/2_looks_vertical.png
 adb shell input keyevent KEYCODE_BACK
 sleep 2
+adb shell am start -n $P/.MainActivity --es rodaje.action zoom3
+sleep 4
+adb exec-out screencap -p > out/2b_zoom3_vertical.png
+sleep 2
 adb shell am start -n $P/.MainActivity --es rodaje.action rec
 sleep 15
 adb exec-out screencap -p > out/3_grabando_vertical.png
@@ -30,6 +34,8 @@ adb shell am start -n $P/.MainActivity --es rodaje.action stop
 sleep 12
 adb exec-out screencap -p > out/4_guardado_vertical.png
 
+adb shell am start -n $P/.MainActivity --es rodaje.action zoom1
+sleep 3
 adb shell am start -n $P/.MainActivity --es rodaje.action formato
 sleep 4
 adb exec-out screencap -p > out/4b_formato_vertical.png

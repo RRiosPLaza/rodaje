@@ -54,7 +54,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
+import androidx.camera.camera2.interop.Camera2Interop
+import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -143,6 +150,17 @@ class CameraEngine(private val act: ComponentActivity) {
     /** White balance presets this camera offers, besides automatic. */
     var wbModes by mutableStateOf<List<String>>(emptyList())
     var wbLockOk by mutableStateOf(false)
+    /** True when the camera says a zoomed frame comes from the full 108 MP sensor (in-sensor zoom), false if it is a digital crop, null if it doesn't say. */
+    var sensorCrop by mutableStateOf<Boolean?>(null)
+    @Volatile private var lastCrop: Boolean? = null
+    private val captureCb = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+            if (Build.VERSION.SDK_INT < 33) return
+            val binned = result.get(CaptureResult.SENSOR_RAW_BINNING_FACTOR_USED) ?: return
+            val crop = !binned
+            if (crop != lastCrop) { lastCrop = crop; act.runOnUiThread { sensorCrop = crop } }
+        }
+    }
     private var awbAvailable = intArrayOf(CameraMetadata.CONTROL_AWB_MODE_AUTO)
 
     private var provider: ProcessCameraProvider? = null
@@ -218,10 +236,12 @@ class CameraEngine(private val act: ComponentActivity) {
         prov.unbindAll()
         val rot = rotation()
         Log.i(TAG, "bind rotation=$rot")
-        val pre = Preview.Builder()
+        val pb = Preview.Builder()
             .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build())
             .setTargetRotation(rot)
-            .build()
+        Camera2Interop.Extender(pb).setSessionCaptureCallback(captureCb)
+        lastCrop = null; sensorCrop = null
+        val pre = pb.build()
         pre.setSurfaceProvider(pv.surfaceProvider)
         val qs = if (s.res == "4k") QualitySelector.from(Quality.UHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD))
         else QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.HD))
@@ -373,6 +393,29 @@ class CameraEngine(private val act: ComponentActivity) {
         val v = z.coerceIn(zoomMin, maxOf(zoomMin, zoomMax))
         zoom = v
         camera?.cameraControl?.setZoomRatio(v)
+    }
+
+    /** Zoom presets like the phone's own camera: the wide lens if there is one, 1x and 3x. */
+    fun zoomPresets(): List<Float> = buildList {
+        if (zoomMin < 0.95f) add(zoomMin)
+        if (zoomMin <= 1f && zoomMax >= 1f) add(1f)
+        if (zoomMax >= 3f) add(3f) else if (zoomMax >= 2f) add(2f)
+    }
+
+    /** Glides to a zoom ratio in about a third of a second, evenly in perceived size. */
+    suspend fun zoomTo(target: Float) {
+        val to = target.coerceIn(zoomMin, maxOf(zoomMin, zoomMax))
+        val from = zoom
+        if (abs(to - from) < 0.005f || from <= 0f) return
+        val a = ln(from)
+        val b = ln(to)
+        for (i in 1..12) {
+            val t = i / 12f
+            val e = 1f - (1f - t).pow(3)
+            changeZoom(exp(a + (b - a) * e))
+            delay(26)
+        }
+        changeZoom(to)
     }
 
     fun evBy(d: Float) {

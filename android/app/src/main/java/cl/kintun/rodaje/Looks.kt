@@ -137,6 +137,24 @@ object Looks {
             c = curve(c, 1.45f)
             fade(c, 0f, 0.97f)
         },
+        Look("fight", "Club de la Pelea", "Verde fluorescente, piel pálida, negros sucios", "Bares, sótanos, baños y noche urbana", 1, 0.36f, 0.06f, 0.44f) { c0 ->
+            val l = lum(c0)
+            var c = FloatArray(3) { mx(c0[it], l, 0.38f) }
+            val k = f3(0.92f, 1.03f, 0.88f)
+            c = FloatArray(3) { c[it] * k[it] }
+            c = split(c, f3(-0.025f, 0.018f, 0.006f), f3(0f, 0.03f, -0.035f))
+            c = lgg(c, f3(-0.004f, 0.012f, 0.002f), f3(1f, 1.02f, 0.98f), f3(1f, 1f, 1f))
+            c = curve(c, 1.48f)
+            fade(c, 0.012f, 0.95f)
+        },
+        Look("wotw", "Guerra de los Mundos", "Bleach bypass azul acero, luces quemadas", "Caos, tormenta, ruinas y ciencia ficción", 1, 0.42f, 0.24f, 0.38f) { c0 ->
+            val l = lum(c0)
+            var c = FloatArray(3) { mx(c0[it], l, 0.66f) }
+            c = lgg(c, f3(-0.02f, -0.015f, -0.005f), f3(1f, 1f, 1.03f), f3(1.08f, 1.1f, 1.16f))
+            c = split(c, f3(-0.02f, 0f, 0.03f), f3(-0.012f, 0.004f, 0.02f))
+            c = curve(c, 1.72f)
+            fade(c, 0f, 0.99f)
+        },
     )
 
     fun byId(id: String): Look = all.firstOrNull { it.id == id } ?: all[1]
