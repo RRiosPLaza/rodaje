@@ -146,6 +146,14 @@ object Looks {
             c = curve(c, 1.62f)
             fade(c, 0.008f, 0.95f)
         },
+        Look("elclub", "El Club", "Bruma lechosa azul gris, negros levantados", "Costa nublada, crepúsculo y luz natural", 1, 0.3f, 0.16f, 0.45f) { c0 ->
+            val l = lum(c0)
+            var c = FloatArray(3) { mx(c0[it], l, 0.48f) }
+            c = lgg(c, f3(0.03f, 0.045f, 0.07f), f3(1f, 1.02f, 1.05f), f3(0.94f, 0.97f, 0.99f))
+            c = split(c, f3(-0.012f, 0.008f, 0.03f), f3(0.012f, 0.01f, -0.004f))
+            c = curve(c, 0.92f)
+            fade(c, 0.055f, 0.88f)
+        },
         Look("wotw", "Guerra de los Mundos", "Bleach bypass azul acero, luces quemadas", "Caos, tormenta, ruinas y ciencia ficción", 1, 0.42f, 0.24f, 0.38f) { c0 ->
             val l = lum(c0)
             var c = FloatArray(3) { mx(c0[it], l, 0.66f) }
