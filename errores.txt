@@ -1,0 +1,273 @@
+12-23 18:30:39.566  3720  3720 I Rodaje  : bind rotation=0
+12-23 18:30:39.819  3720  3720 D Recorder: Surface is requested in state: CONFIGURING, Current surface: 0
+12-23 18:30:39.819  3720  4476 D Recorder: Using supported quality of ConstantQuality{value=5, name=HD, typicalSizes=[1280x720]} for surface size 720x1280
+12-23 18:30:39.819  3720  4476 D Recorder: Try to safely release video encoder: null
+12-23 18:30:39.819  3720  4476 D VideoEncoderSession: Create VideoEncoderSession: VideoEncoderSession@179104489 for androidx.camera.core.SurfaceRequest@588da3b
+12-23 18:30:39.822  3720  3720 I Rodaje  : lens 1 36 mm zoom 1.0-10.0 hiRes=false
+12-23 18:30:39.957  3720  3929 I Rodaje  : Output 1856x1392 targets 3
+12-23 18:30:40.022  3720  4476 D VideoEncoder: mInputTimebase = REALTIME
+12-23 18:30:40.022  3720  4476 D VideoEncoder: mMediaFormat = {color-format=2130708361, i-frame-interval=1, mime=video/avc, width=720, bitrate=1200000, frame-rate=30, height=1280}
+12-23 18:30:40.187  3720  4476 D VideoEncoder: Transitioning encoder internal state: null --> CONFIGURED
+12-23 18:30:40.187  3720  4476 D Recorder: Video source has transitioned to state: ACTIVE_NON_STREAMING
+12-23 18:30:40.187  3720  4476 D VideoEncoderSession: provide surface: Surface(name=null)/@0x22561f4
+12-23 18:30:40.188  3720  4476 D Recorder: VideoEncoder is created. androidx.camera.video.internal.encoder.EncoderImpl@6860b92
+12-23 18:30:40.188  3720  4476 D Recorder: Transitioning streamId: 0 --> 36004340
+12-23 18:30:40.188  3720  4476 D Recorder: Transitioning Recorder internal state: CONFIGURING --> IDLING
+12-23 18:31:17.127  3720  3720 D Recorder: Transitioning Recorder internal state: IDLING --> PENDING_RECORDING
+12-23 18:31:17.207  3720  4891 D Recorder: Transitioning Recorder internal state: PENDING_RECORDING --> RECORDING
+12-23 18:31:18.151  3720  4891 D Recorder: Set up new audio source: 0xf55d2c6
+12-23 18:31:20.100  3720  4891 D Recorder: Transitioning audio state: INITIALIZING --> ENABLED
+12-23 18:31:20.101  3720  4891 D Recorder: Sending VideoRecordEvent Start
+12-23 18:31:20.113  3720  4891 D Recorder: Video source has transitioned to state: ACTIVE_STREAMING
+12-23 18:31:20.113  3720  4891 D VideoEncoder: Start on 00:01:39.457
+12-23 18:31:20.324  3720  4891 D VideoEncoder: Transitioning encoder internal state: CONFIGURED --> STARTED
+12-23 18:31:20.746  3720  4476 W Recorder: Audio source silenced transitions to the same state false
+12-23 18:31:21.318  3720  4476 D VideoEncoder: Drop buffer by codec config.
+12-23 18:31:21.319  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.319  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.319  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.319  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.606  3720  4891 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.609  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.620  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.620  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.620  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.626  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.646  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.647  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.647  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.647  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.665  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.665  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.665  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.665  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.799  3720  4891 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:21.800  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.803  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.814  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.820  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.839  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.864  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:21.950  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.127  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:22.127  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:31:22.127  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.127  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.148  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.310  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.415  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.415  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.428  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.441  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.718  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.728  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.728  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.746  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.791  3720  4476 D VideoEncoder: Drop buffer by not a key frame.
+12-23 18:31:22.793  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:22.850  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:23.053  3720  4476 D VideoEncoder: Drop buffer by not a key frame.
+12-23 18:31:23.060  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:31:23.232  3720  4476 D VideoEncoder: data timestampUs = 100101137, data timebase = REALTIME, current system uptimeMs = 102588, current system realtimeMs = 102588
+12-23 18:31:23.232  3720  4476 D Recorder: Received video keyframe. Starting muxer...
+12-23 18:31:23.628  1578  4563 I MediaProvider: Open with lower FS for /storage/emulated/0/DCIM/Camera/.pending-1798655483-Rodaje_20261223_183117.mp4. Uid: 10192
+12-23 18:31:23.729  3720  4476 D Recorder: Update stream transformation info: TransformationInfo{getCropRect=Rect(0, 0 - 720, 1280), getRotationDegrees=0, getTargetRotation=-1, hasCameraTransform=false, getSensorToBufferTransform=Matrix{[0.0, -0.6896552, 840.0][0.6896552, 0.0, 0.0][0.0, 0.0, 1.0]}, isMirroring=false}
+12-23 18:31:23.750  3720  4476 D Recorder: First video time: 100101137 (00:01:40.101)
+12-23 18:31:23.780  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:23.780  3720  4476 D Recorder: First audio time: 100155860 (00:01:40.155)
+12-23 18:31:23.816  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:23.817  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:23.986  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:24.612  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:24.958  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:25.040  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:25.358  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:25.366  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:25.654  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:25.708  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:26.684  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:26.832  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:27.472  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:27.498  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:27.594  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:27.947  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:28.563  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:28.568  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:28.572  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:30.636  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:30.855  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:31.062  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:31.083  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:31.285  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:31.381  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:32.224  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:32.726  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:32.817  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:33.382  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:33.744  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:34.208  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:34.539  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:35.258  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:35.885  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:36.064  3720  3720 D Recorder: Transitioning Recorder internal state: RECORDING --> STOPPING
+12-23 18:31:36.070  3720  4891 D VideoEncoder: Transitioning encoder internal state: STARTED --> STOPPING
+12-23 18:31:36.070  3720  4891 D VideoEncoder: Stop on 00:01:55.421
+12-23 18:31:36.228  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:36.240  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:36.323  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:36.948  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:37.116  3720  4476 D Recorder: The source didn't become non-streaming before timeout. Waited 1000ms
+12-23 18:31:37.120  3720  4476 W VideoEncoder: The data didn't reach the expected timestamp before timeout, stop the codec.
+12-23 18:31:37.120  3720  4476 D VideoEncoder: signalCodecStop
+12-23 18:31:38.011  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:31:38.142  3720  4476 D VideoEncoder: Drop buffer by invalid buffer size.
+12-23 18:31:38.152  3720  4476 D VideoEncoder: stopMediaCodec
+12-23 18:31:38.191  3720  4476 D VideoEncoder: Transitioning encoder internal state: STOPPING --> CONFIGURED
+12-23 18:31:38.191  3720  4476 D Recorder: Encodings end successfully.
+12-23 18:31:38.292  1578  4563 D MediaProvider: Moving /storage/emulated/0/DCIM/Camera/.pending-1798655483-Rodaje_20261223_183117.mp4 to /storage/emulated/0/DCIM/Camera/Rodaje_20261223_183117.mp4
+12-23 18:31:38.654  3720  4476 D Recorder: Sending VideoRecordEvent Finalize
+12-23 18:31:38.654  3720  4476 D Recorder: Update stream transformation info: null
+12-23 18:31:38.654  3720  4476 D Recorder: Transitioning audio state: ENABLED --> IDLING
+12-23 18:31:38.654  3720  4476 D Recorder: Transitioning Recorder internal state: STOPPING --> IDLING
+12-23 18:31:38.716  3720  3720 I Rodaje  : Finalize error=0 uri=content://media/external/video/media/1000000017
+12-23 18:31:38.839  3720  4476 D Recorder: Video source has transitioned to state: ACTIVE_NON_STREAMING
+12-23 18:32:07.291  3720  4891 D Recorder: Video source has transitioned to state: INACTIVE
+12-23 18:32:07.291  3720  4476 D VideoEncoderSession: Surface can be closed: 36004340
+12-23 18:32:07.291  3720  4476 D VideoEncoderSession: closeInternal in READY state
+12-23 18:32:07.291  3720  4476 D Recorder: VideoEncoder can be released: androidx.camera.video.internal.encoder.EncoderImpl@6860b92
+12-23 18:32:07.291  3720  4476 D Recorder: Transitioning streamId: 36004340 --> 0
+12-23 18:32:07.291  3720  4476 D Recorder: Releasing audio encoder.
+12-23 18:32:07.291  3720  4476 D Recorder: Releasing audio source: 0xf55d2c6
+12-23 18:32:07.291  3720  4476 D Recorder: Transitioning audio state: IDLING --> INITIALIZING
+12-23 18:32:07.291  3720  4476 D Recorder: Releasing video encoder.
+12-23 18:32:07.291  3720  4476 D Recorder: Releasing video encoder: androidx.camera.video.internal.encoder.EncoderImpl@6860b92
+12-23 18:32:07.291  3720  4476 D VideoEncoderSession: VideoEncoder is releasing: androidx.camera.video.internal.encoder.EncoderImpl@6860b92
+12-23 18:32:07.291  3720  4476 D Recorder: Transitioning Recorder internal state: IDLING --> CONFIGURING
+12-23 18:32:07.301  3720  3720 I Rodaje  : bind rotation=3
+12-23 18:32:07.301  3720  4891 D Recorder: Released audio source successfully: 0xf55d2c6
+12-23 18:32:07.307  3720  4891 D VideoEncoder: Transitioning encoder internal state: CONFIGURED --> RELEASED
+12-23 18:32:07.851  3720  3720 D Recorder: Surface is requested in state: CONFIGURING, Current surface: 0
+12-23 18:32:07.851  3720  4891 D Recorder: Using supported quality of ConstantQuality{value=5, name=HD, typicalSizes=[1280x720]} for surface size 1280x720
+12-23 18:32:07.851  3720  4891 D Recorder: Try to safely release video encoder: null
+12-23 18:32:07.851  3720  4891 D VideoEncoderSession: Create VideoEncoderSession: VideoEncoderSession@228698224 for androidx.camera.core.SurfaceRequest@4e2cf3b
+12-23 18:32:07.855  3720  3720 I Rodaje  : lens 1 36 mm zoom 1.0-10.0 hiRes=false
+12-23 18:32:07.917  3720  4891 D VideoEncoder: mInputTimebase = REALTIME
+12-23 18:32:07.917  3720  4891 D VideoEncoder: mMediaFormat = {color-format=2130708361, i-frame-interval=1, mime=video/avc, width=1280, bitrate=1200000, frame-rate=30, height=720}
+12-23 18:32:07.934  3720  3929 I Rodaje  : Output 1856x1392 targets 3
+12-23 18:32:07.995  3720  4891 D VideoEncoder: Transitioning encoder internal state: null --> CONFIGURED
+12-23 18:32:07.995  3720  4891 D Recorder: Video source has transitioned to state: ACTIVE_NON_STREAMING
+12-23 18:32:07.995  3720  4891 D VideoEncoderSession: provide surface: Surface(name=null)/@0x2d063cc
+12-23 18:32:07.995  3720  4891 D Recorder: VideoEncoder is created. androidx.camera.video.internal.encoder.EncoderImpl@675bd2a
+12-23 18:32:07.995  3720  4891 D Recorder: Transitioning streamId: 0 --> 47211468
+12-23 18:32:07.995  3720  4891 D Recorder: Transitioning Recorder internal state: CONFIGURING --> IDLING
+12-23 18:32:21.549  3720  3720 D Recorder: Transitioning Recorder internal state: IDLING --> PENDING_RECORDING
+12-23 18:32:21.552  3720  4476 D Recorder: Transitioning Recorder internal state: PENDING_RECORDING --> RECORDING
+12-23 18:32:21.770  3720  4476 D Recorder: Set up new audio source: 0x2a83fd7
+12-23 18:32:21.882  3720  4476 D Recorder: Transitioning audio state: INITIALIZING --> ENABLED
+12-23 18:32:21.883  3720  4476 D Recorder: Sending VideoRecordEvent Start
+12-23 18:32:21.884  3720  4476 D Recorder: Video source has transitioned to state: ACTIVE_STREAMING
+12-23 18:32:21.884  3720  4476 D VideoEncoder: Start on 00:02:41.239
+12-23 18:32:21.966  3720  4476 D VideoEncoder: Transitioning encoder internal state: CONFIGURED --> STARTED
+12-23 18:32:22.181  3720  4891 W Recorder: Audio source silenced transitions to the same state false
+12-23 18:32:22.374  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.374  3720  4476 D VideoEncoder: Drop buffer by codec config.
+12-23 18:32:22.374  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:32:22.375  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.375  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.388  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.621  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.627  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.638  3720  4891 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:32:22.639  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.650  3720  4476 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.682  3720  4476 D VideoEncoder: Drop buffer by not a key frame.
+12-23 18:32:22.682  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:22.983  3720  4476 D VideoEncoder: Drop buffer by not a key frame.
+12-23 18:32:22.999  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:23.081  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:23.081  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:23.081  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:23.099  3720  4891 D Recorder: Cached audio data while we wait for video keyframe before starting muxer.
+12-23 18:32:23.100  3720  4891 D VideoEncoder: data timestampUs = 162010935, data timebase = REALTIME, current system uptimeMs = 162456, current system realtimeMs = 162456
+12-23 18:32:23.100  3720  4891 D Recorder: Received video keyframe. Starting muxer...
+12-23 18:32:23.311  1578  4563 I MediaProvider: Open with lower FS for /storage/emulated/0/DCIM/Camera/.pending-1798655543-Rodaje_20261223_183221.mp4. Uid: 10192
+12-23 18:32:23.408  3720  4891 D Recorder: Update stream transformation info: TransformationInfo{getCropRect=Rect(0, 0 - 1280, 720), getRotationDegrees=0, getTargetRotation=-1, hasCameraTransform=false, getSensorToBufferTransform=Matrix{[-0.6896552, 0.0, 1280.0][0.0, -0.6896552, 840.0][0.0, 0.0, 1.0]}, isMirroring=false}
+12-23 18:32:23.576  3720  4891 D Recorder: First video time: 162010935 (00:02:42.010)
+12-23 18:32:23.593  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:23.593  3720  4891 D Recorder: First audio time: 162013862 (00:02:42.013)
+12-23 18:32:23.640  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:23.976  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:24.114  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:24.592  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:24.594  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:24.932  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:25.196  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:25.459  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:25.891  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:26.141  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:26.236  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:27.331  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:27.335  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:27.367  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:27.939  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:28.537  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:28.734  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:28.986  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:29.110  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:29.689  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:30.219  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:30.358  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:30.725  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:30.956  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:31.038  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:31.591  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:31.638  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:31.883  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:32.257  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:32.562  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:32.587  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:33.133  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:33.321  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:33.822  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:33.957  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:34.332  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:34.691  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:35.277  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:35.766  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:35.842  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:36.010  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:36.103  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:36.504  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:36.638  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:37.212  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:37.294  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:37.852  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:37.949  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:38.188  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:38.820  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:38.966  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:39.230  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:39.465  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:39.681  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:40.090  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:40.151  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:40.163  3720  3720 D Recorder: Transitioning Recorder internal state: RECORDING --> STOPPING
+12-23 18:32:40.171  3720  4891 D VideoEncoder: Transitioning encoder internal state: STARTED --> STOPPING
+12-23 18:32:40.171  3720  4891 D VideoEncoder: Stop on 00:02:59.526
+12-23 18:32:40.429  3720  4891 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:40.591  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:40.794  3720  4476 D Recorder: Sending VideoRecordEvent Status
+12-23 18:32:41.231  3720  4476 D Recorder: The source didn't become non-streaming before timeout. Waited 1000ms
+12-23 18:32:41.231  3720  4476 W VideoEncoder: The data didn't reach the expected timestamp before timeout, stop the codec.
+12-23 18:32:41.232  3720  4476 D VideoEncoder: signalCodecStop
+12-23 18:32:41.235  3720  4476 D VideoEncoder: Drop buffer by not in start-stop range.
+12-23 18:32:41.236  3720  4476 D VideoEncoder: stopMediaCodec
+12-23 18:32:41.236  3720  4476 D VideoEncoder: Transitioning encoder internal state: STOPPING --> CONFIGURED
+12-23 18:32:41.236  3720  4476 D Recorder: Encodings end successfully.
+12-23 18:32:41.313  1578  4563 D MediaProvider: Moving /storage/emulated/0/DCIM/Camera/.pending-1798655543-Rodaje_20261223_183221.mp4 to /storage/emulated/0/DCIM/Camera/Rodaje_20261223_183221.mp4
+12-23 18:32:41.478  3720  4476 D Recorder: Sending VideoRecordEvent Finalize
+12-23 18:32:41.478  3720  4476 D Recorder: Update stream transformation info: null
+12-23 18:32:41.478  3720  4476 D Recorder: Transitioning audio state: ENABLED --> IDLING
+12-23 18:32:41.478  3720  4476 D Recorder: Transitioning Recorder internal state: STOPPING --> IDLING
+12-23 18:32:41.487  3720  3720 I Rodaje  : Finalize error=0 uri=content://media/external/video/media/1000000020
+12-23 18:32:41.551  3720  4476 D Recorder: Video source has transitioned to state: ACTIVE_NON_STREAMING

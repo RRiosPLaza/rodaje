@@ -1,0 +1,4 @@
+total 1128
+-rwxrwx--- 2 u0_a174 media_rw 463916 2026-12-23 18:31 Rodaje_20261223_183117.mp4
+-rwxrwx--- 2 u0_a174 media_rw 669185 2026-12-23 18:32 Rodaje_20261223_183221.mp4
+/sdcard/DCIM/Camera/./: 2 files pulled, 0 skipped. 4.3 MB/s (1133101 bytes in 0.251s)
