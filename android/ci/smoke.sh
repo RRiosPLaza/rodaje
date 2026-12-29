@@ -17,6 +17,9 @@ dp() { echo $(( $1 * DENS / 160 )); }
 adb shell am start -n $P/.MainActivity
 sleep 20
 adb exec-out screencap -p > out/1_vertical.png
+adb shell am start -n $P/.MainActivity --es rodaje.action look:brillando
+sleep 4
+adb exec-out screencap -p > out/1b_brillando.png
 adb shell am start -n $P/.MainActivity --es rodaje.action looks
 sleep 6
 adb exec-out screencap -p > out/2_looks_vertical.png

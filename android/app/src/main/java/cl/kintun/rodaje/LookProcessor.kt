@@ -45,6 +45,7 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
     private var pbuf: EGLSurface = EGL14.EGL_NO_SURFACE
     private var prog = 0
     private var hprog = 0
+    private var bprog = 0
     private var oes = 0
     private var lut = 0
     private var lutId = ""
@@ -170,6 +171,7 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
             current(pbuf)
             prog = link(VS, FS)
             hprog = link(VS, FSH)
+            bprog = link(VS, FSB)
             true
         } catch (e: Exception) {
             Log.e(TAG, "GL init failed", e)
@@ -224,7 +226,7 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
         lutId = l.id
     }
 
-    private fun halTarget(w: Int, h: Int): IntArray = halTargets.getOrPut(w.toLong() * 100000L + h) {
+    private fun halTarget(w: Int, h: Int, slot: Int = 0): IntArray = halTargets.getOrPut(w.toLong() * 100000L + h + slot * 10_000_000_000L) {
         val t = IntArray(1)
         GLES30.glGenTextures(1, t, 0)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
@@ -262,7 +264,8 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
     }
 
     private fun draw(w: Int, h: Int, p: Params) {
-        if (p.hal > 0.001f) {
+        val glow = p.look.glow * p.mix
+        if (p.hal > 0.001f || glow > 0.001f) {
             val hw = max(8, w / 4)
             val hh = max(8, h / 4)
             val t = halTarget(hw, hh)
@@ -275,7 +278,23 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
             GLES30.glUniformMatrix4fv(u(hprog, "uTexM"), 1, false, outM, 0)
             GLES30.glUniform2f(u(hprog, "uRes"), w.toFloat(), h.toFloat())
             GLES30.glUniform3f(u(hprog, "uWb"), p.wb[0], p.wb[1], p.wb[2])
+            GLES30.glUniform1f(u(hprog, "uKnee"), p.look.knee)
+            GLES30.glUniform1f(u(hprog, "uRad"), if (glow > 0.001f) 1.6f else 1f)
             quadDraw()
+            if (glow > 0.001f) {
+                // Second pass: spread the bright areas into a wide, soft glow.
+                val g = halTarget(hw, hh, 1)
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, g[0])
+                GLES30.glUseProgram(bprog)
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[1])
+                GLES30.glUniform1i(u(bprog, "uA"), 2)
+                GLES30.glUniform1f(u(bprog, "uAsp"), h.toFloat() / w)
+                GLES30.glUniform1f(u(bprog, "uR"), 0.06f)
+                quadDraw()
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, g[1])
+            }
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[1])
@@ -291,6 +310,8 @@ class LookProcessor : SurfaceProcessor, SurfaceTexture.OnFrameAvailableListener 
         GLES30.glUniform1i(u(prog, "uSrc"), 0)
         GLES30.glUniform1i(u(prog, "uLut"), 1)
         GLES30.glUniform1i(u(prog, "uHalT"), 2)
+        GLES30.glUniform1i(u(prog, "uGlowT"), 3)
+        GLES30.glUniform1f(u(prog, "uGlow"), glow)
         GLES30.glUniformMatrix4fv(u(prog, "uTexM"), 1, false, outM, 0)
         GLES30.glUniform1f(u(prog, "uN"), 33f)
         GLES30.glUniform3f(u(prog, "uWb"), p.wb[0], p.wb[1], p.wb[2])
@@ -327,7 +348,8 @@ out vec4 o;
 uniform samplerExternalOES uSrc;
 uniform sampler3D uLut;
 uniform sampler2D uHalT;
-uniform float uN, uMix, uGrain, uHal, uVig;
+uniform sampler2D uGlowT;
+uniform float uN, uMix, uGrain, uHal, uVig, uGlow;
 uniform vec2 uBox, uWeave;
 uniform vec3 uWb;
 uniform uint uFrame;
@@ -338,6 +360,7 @@ void main(){
   vec3 c=min(texture(uSrc,vTex+uWeave).rgb*uWb,vec3(1.));
   c=mix(c,texture(uLut,c*((uN-1.)/uN)+.5/uN).rgb,uMix);
   if(uHal>.001) c+=texture(uHalT,vUv).rgb*vec3(1.,.42,.22)*uHal*1.8;
+  if(uGlow>.001){ vec3 g=clamp(texture(uGlowT,vUv).rgb*vec3(1.,.93,.82)*uGlow*2.,0.,1.); c=1.-(1.-clamp(c,0.,1.))*(1.-g); }
   float dv=length((vUv-.5)/uBox*1.4142);
   c*=mix(1.,1.-smoothstep(.3,1.3,dv),uVig);
   if(uGrain>.001){
@@ -360,17 +383,40 @@ uniform samplerExternalOES uSrc;
 uniform mat4 uTexM;
 uniform vec2 uRes;
 uniform vec3 uWb;
+uniform float uKnee, uRad;
 void main(){
   vec3 h=vec3(0.);
   for(int i=0;i<12;i++){
     float a=float(i)*1.0472+(i>5?.5236:0.);
-    float r=i>5?.03:.013;
+    float r=(i>5?.03:.013)*uRad;
     vec2 p=vUv+vec2(cos(a)*uRes.y/uRes.x,sin(a))*r;
     vec2 t=(uTexM*vec4(p,0.,1.)).xy;
     vec3 s=min(texture(uSrc,t).rgb*uWb,vec3(1.));
-    h+=s*smoothstep(.55,1.,dot(s,vec3(.2126,.7152,.0722)));
+    h+=s*smoothstep(uKnee,1.,dot(s,vec3(.2126,.7152,.0722)));
   }
   o=vec4(h*(1./12.),1.);
+}
+"""
+
+        /** Wide soft blur of the bright areas (quarter size), for the diffusion glow. */
+        private const val FSB = """#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uA;
+uniform float uAsp, uR;
+void main(){
+  vec3 s=vec3(0.);
+  float ws=0.;
+  for(int i=0;i<24;i++){
+    float f=(float(i)+.5)/24.;
+    float r=sqrt(f)*uR;
+    float a=float(i)*2.39996;
+    float w=1.-f*.75;
+    s+=texture(uA,vUv+vec2(cos(a)*uAsp,sin(a))*r).rgb*w;
+    ws+=w;
+  }
+  o=vec4(s/ws,1.);
 }
 """
     }

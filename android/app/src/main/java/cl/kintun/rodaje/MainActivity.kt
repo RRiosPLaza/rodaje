@@ -227,7 +227,11 @@ fun RodajeScreen(engine: CameraEngine, s: Settings, pending: MutableState<String
             "zoom1", "zoom3" -> if (engine.ready) { engine.zoomTo(if (pending.value == "zoom3") 3f else 1f); pending.value = null }
             "stop" -> { if (engine.isRecording) engine.stopRecording(); pending.value = null }
             "rec" -> if (engine.ready) { delay(700); if (!engine.isRecording) engine.startRecording(); pending.value = null }
-            else -> pending.value = null
+            else -> {
+                val id = pending.value?.removePrefix("look:")
+                Looks.all.firstOrNull { pending.value?.startsWith("look:") == true && it.id == id }?.let { l -> s.look = l.id; s.grain = l.grain; s.hal = l.hal; s.vig = l.vig }
+                pending.value = null
+            }
         }
     }
     LaunchedEffect(af.value?.t) {

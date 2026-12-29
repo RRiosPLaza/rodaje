@@ -16,6 +16,10 @@ class Look(
     val hal: Float,
     val vig: Float,
     val weave: Boolean = false,
+    /** Soft diffusion glow that leaks out of the bright areas (0 = none). */
+    val glow: Float = 0f,
+    /** Brightness where highlights start to glow and halate. */
+    val knee: Float = 0.55f,
     val f: (FloatArray) -> FloatArray,
 )
 
@@ -64,6 +68,20 @@ object Looks {
             c = split(c, f3(-0.06f, 0.02f, 0.07f), f3(0.07f, 0.02f, -0.06f))
             c = curve(c, 1.3f)
             sat(c, 1.12f)
+        },
+        Look("brillando", "Brillando", "Azul profundo, piel cálida y brillo que se escapa de las luces", "Retratos, atardeceres, videoclips y sueños", 0, 0.26f, 0.06f, 0.32f, glow = 0.45f, knee = 0.5f) { c0 ->
+            val l = lum(c0)
+            val w = c0[0] - c0[2]
+            val o = f3(l * 1.22f, l * 0.95f, l * 0.72f)
+            val t = f3(l * 0.62f, l * 1f, l * 1.25f)
+            val wa = cl(w * 1.6f) * 0.4f
+            val ca = cl(-w * 1.6f) * 0.55f
+            var c = FloatArray(3) { c0[it] + (o[it] - c0[it]) * wa + (t[it] - c0[it]) * ca }
+            c = lgg(c, f3(0.03f, 0.05f, 0.1f), f3(0.88f, 0.9f, 0.95f), f3(1f, 0.98f, 0.93f))
+            c = split(c, f3(-0.04f, 0f, 0.05f), f3(0.03f, 0.012f, -0.025f))
+            c = curve(c, 1.25f)
+            c = sat(c, 1.12f)
+            fade(c, 0.03f, 0.8f)
         },
         Look("eterna", "Eterna", "Suave y desaturado", "Documental y días nublados", 0, 0.18f, 0.12f, 0.2f) { c0 ->
             var c = sat(c0, 0.72f)
@@ -200,7 +218,7 @@ object Looks {
             if (sat < 0.08f) "Blanco y negro" else if (sat < 0.8f) "Saturación baja" else if (sat < 1.12f) "Saturación media" else "Saturación alta",
             if (g[1] - (g[0] + g[2]) / 2f > 0.06f) "Verdoso" else if (t > 0.025f) "Cálido" else if (t < -0.025f) "Frío" else if (g[1] - (g[0] + g[2]) / 2f > 0.03f) "Verdoso" else "Neutro",
             if (l.grain <= 0f) "Sin grano" else if (l.grain < 0.2f) "Grano fino" else if (l.grain < 0.4f) "Grano medio" else "Grano marcado",
-        )
+        ) + if (l.glow > 0f) listOf("Brillo difuso") else emptyList()
         Profile(pal, parts.joinToString(" · "))
     }
 
