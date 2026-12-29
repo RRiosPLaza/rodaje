@@ -1,0 +1,4 @@
+total 1024
+-rwxrwx--- 2 u0_a185 media_rw 483932 2026-12-29 00:21 Rodaje_20261229_002037.mp4
+-rwxrwx--- 2 u0_a185 media_rw 543801 2026-12-29 00:22 Rodaje_20261229_002200.mp4
+/sdcard/DCIM/Camera/./: 2 files pulled, 0 skipped. 6.9 MB/s (1027733 bytes in 0.141s)
