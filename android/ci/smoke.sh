@@ -8,6 +8,7 @@ adb install -r app-release.apk > out/install.txt 2>&1
 adb shell pm grant $P android.permission.CAMERA
 adb shell pm grant $P android.permission.RECORD_AUDIO
 adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher > /dev/null 2>&1
 adb logcat -c
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 PW=${SIZE%x*}; PH=${SIZE#*x}
@@ -17,6 +18,9 @@ dp() { echo $(( $1 * DENS / 160 )); }
 adb shell am start -n $P/.MainActivity
 sleep 20
 adb exec-out screencap -p > out/1_vertical.png
+adb shell am start -n $P/.MainActivity --es rodaje.action look:natural
+sleep 4
+adb exec-out screencap -p > out/1a_natural.png
 adb shell am start -n $P/.MainActivity --es rodaje.action look:brillando
 sleep 4
 adb exec-out screencap -p > out/1b_brillando.png
